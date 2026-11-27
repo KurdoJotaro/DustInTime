@@ -1,0 +1,31 @@
+# Makineye özel yerel ayarlar
+ue_path.local.txt
+
+# Unreal Engine derleme, önbellek ve geçici klasörler (Plugins altı dahil)
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# IDE ve çözüm dosyaları
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.user
+
+# Log, geçici ve sistem dosyaları
+*.log
+*.tmp
+*.uasset.tmp
+*.umap.tmp
+*~
+Thumbs.db
+Desktop.ini
+.DS_Store
