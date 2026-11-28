@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dust in Time — Rojo Görev ve Kurulum Rehberi (UE 5.6)</title>
+<style>
+  :root {
+    --bg: #0e1116;
+    --surface: #161b22;
+    --surface-2: #1c222b;
+    --border: #2a323e;
+    --text: #e6edf3;
+    --muted: #9aa6b2;
+    --accent: #58a6ff;
+    --accent-soft: rgba(88, 166, 255, 0.12);
+    --green: #3fb950;
+    --green-soft: rgba(63, 185, 80, 0.14);
+    --amber: #d29922;
+    --amber-soft: rgba(210, 153, 34, 0.14);
+    --red: #f85149;
+    --red-soft: rgba(248, 81, 73, 0.14);
+    --purple: #bc8cff;
+    --purple-soft: rgba(188, 140, 255, 0.13);
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+
+  /* Sticky top bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(14, 17, 22, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+  }
+  .topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid rgba(88, 166, 255, 0.35);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    max-width: 420px;
+    min-width: 220px;
+  }
+  .progress-track {
+    flex: 1;
+    height: 9px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--accent), var(--green));
+    transition: width 0.25s ease;
+  }
+  .progress-text {
+    font-size: 13px;
+    font-family: var(--mono);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .reset-btn {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .reset-btn:hover {
+    color: var(--text);
+    border-color: var(--muted);
+  }
+
+  /* Layout */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  /* Sidebar TOC */
+  .sidebar {
+    position: sticky;
+    top: 76px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .sidebar h3 {
+    margin: 0 0 10px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--muted);
+  }
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .toc-list a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 9px;
+    border-radius: 6px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    transition: background 0.15s, color 0.15s;
+  }
+  .toc-list a:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+  .toc-count {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .toc-count.done {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+
+  /* Main content */
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  section.card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    scroll-margin-top: 80px;
+  }
+
+  .section-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+  }
+  .section-header h2 {
+    margin: 0;
+    font-size: 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .path-pill {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  /* Info boxes */
+  .dual-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .info-panel {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+  }
+  .info-panel.story {
+    border-left: 3px solid var(--purple);
+  }
+  .info-panel.tech {
+    border-left: 3px solid var(--accent);
+  }
+  .info-panel h4 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+  }
+  .info-panel.story h4 { color: var(--purple); }
+  .info-panel.tech h4 { color: var(--accent); }
+  .info-panel p {
+    margin: 0;
+    font-size: 14px;
+    color: #cdd6e0;
+  }
+
+  .callout {
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin: 14px 0;
+    font-size: 14px;
+    border: 1px solid var(--border);
+  }
+  .callout.danger {
+    background: var(--red-soft);
+    border-color: rgba(248, 81, 73, 0.4);
+  }
+  .callout.warn {
+    background: var(--amber-soft);
+    border-color: rgba(210, 153, 34, 0.4);
+  }
+  .callout.info {
+    background: var(--accent-soft);
+    border-color: rgba(88, 166, 255, 0.35);
+  }
+  .callout strong {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* Visual Loop Diagram */
+  .loop-diagram {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 18px;
+    margin: 16px 0;
+  }
+  .layer-node {
+    flex: 1;
+    min-width: 175px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .layer-node.l1 { border-top: 3px solid var(--red); }
+  .layer-node.l3 { border-top: 3px solid var(--purple); }
+  .layer-node.l2 { border-top: 3px solid var(--amber); }
+  .layer-node .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .layer-node .title {
+    font-weight: 700;
+    font-size: 15px;
+    margin: 4px 0;
+  }
+  .layer-node .meta {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .layer-node .desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .arrow {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 13.5px;
+  }
+  th, td {
+    text-align: left;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: rgba(110, 118, 129, 0.22);
+    padding: 2px 6px;
+    border-radius: 4px;
+    color: #f0f6fc;
+  }
+
+  /* Checklist items */
+  .checklist {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    transition: border-color 0.15s, opacity 0.2s;
+  }
+  .check-item:hover {
+    border-color: #3d4858;
+  }
+  .check-item.checked {
+    opacity: 0.62;
+    border-color: rgba(63, 185, 80, 0.35);
+    background: rgba(63, 185, 80, 0.05);
+  }
+  .check-item.checked .check-title {
+    text-decoration: line-through;
+    color: var(--muted);
+  }
+  .check-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--green);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .check-title {
+    font-weight: 600;
+    font-size: 14.5px;
+    display: block;
+    margin-bottom: 3px;
+    cursor: pointer;
+  }
+  .check-detail {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin: 0;
+  }
+
+  /* Prompt copy block */
+  .prompt-box {
+    margin-top: 18px;
+    background: #0b0f14;
+    border: 1px solid #2d3848;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .prompt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 14px;
+    background: #141a23;
+    border-bottom: 1px solid #2d3848;
+    font-size: 12px;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .copy-btn {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid rgba(88, 166, 255, 0.4);
+    border-radius: 5px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .copy-btn:hover {
+    background: rgba(88, 166, 255, 0.25);
+  }
+  .copy-btn.copied {
+    background: var(--green-soft);
+    color: var(--green);
+    border-color: rgba(63, 185, 80, 0.45);
+  }
+  .prompt-text {
+    margin: 0;
+    padding: 14px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: #c9d1d9;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .subhead {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 18px 0 8px;
+    font-weight: 700;
+  }
+
+  @media (max-width: 900px) {
+    .container {
+      grid-template-columns: 1fr;
+    }
+    .sidebar {
+      position: static;
+    }
+    .dual-box {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-badge">UE 5.6 · ROJO SPRINT</span>
+      <h1>Dust in Time — Çekirdek Sistemler Rehberi</h1>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      <span class="progress-text" id="progressText">0 / 0 (%0)</span>
+      <button class="reset-btn" id="resetBtn" title="Tüm işaretleri temizle">Sıfırla</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <h3>Bölümler</h3>
+    <ul class="toc-list">
+      <li><a href="#sec-story"><span>0. Hikâye &amp; Büyük Resim</span></a></li>
+      <li><a href="#sec-prep"><span>1. Kurulum &amp; Kurallar</span><span class="toc-count" data-toc="sec-prep"></span></a></li>
+      <li><a href="#sec-gi"><span>2. GI_LoopState</span><span class="toc-count" data-toc="sec-gi"></span></a></li>
+      <li><a href="#sec-gm"><span>3. GM_TimeLoop</span><span class="toc-count" data-toc="sec-gm"></span></a></li>
+      <li><a href="#sec-char"><span>4. Karakter &amp; Etkileşim</span><span class="toc-count" data-toc="sec-char"></span></a></li>
+      <li><a href="#sec-exit"><span>5. Portal &amp; Makine</span><span class="toc-count" data-toc="sec-exit"></span></a></li>
+      <li><a href="#sec-rift"><span>6. Gökyüzü Çatlağı</span><span class="toc-count" data-toc="sec-rift"></span></a></li>
+      <li><a href="#sec-hud"><span>7. Minimal HUD</span><span class="toc-count" data-toc="sec-hud"></span></a></li>
+      <li><a href="#sec-test"><span>8. Test &amp; PR Devri</span><span class="toc-count" data-toc="sec-test"></span></a></li>
+    </ul>
+  </aside>
+
+  <main>
+
+    <!-- BÖLÜM 0: HİKAYE VE BÜYÜK RESİM -->
+    <section class="card" id="sec-story">
+      <div class="section-header">
+        <h2><span class="step-num">0</span> Oyunun Hikâyesi ve Büyük Resim (Önce Burayı Oku)</h2>
+        <span class="path-pill">DESIGN_HANDOFF.md uyumlu</span>
+      </div>
+
+      <p><strong>Dust in Time</strong>, bir zaman makinesinin patlamak üzere olduğu 20 saniyelik kritik bir anın içine sıkışmış bilim insanının (oyuncunun) hikâyesini anlatan birinci şahıs (FPS) bir zaman döngüsü oyunudur.</p>
+
+      <p>Oyuncunun temel problemi şudur: <strong>Gerçek dünyada (Katman 1) makineyi durdurmak için sadece 20 saniyesi vardır</strong> ve bu süre sorunu anlamaya yetmez. Makine patladığı an oyuncu ölmez; patlamanın yarattığı zaman kırılması onu katman katman derine — zamanın çok daha yavaş aktığı zihinsel/olasılık katmanlarına — fırlatır. Oyuncu bu derin katmanlarda kazandığı ekstra zamanı kullanarak makineyi nasıl durduracağını keşfeder, tekrar gerçek dünyaya döner ve döngüyü kırmaya çalışır.</p>
+
+      <div class="loop-diagram">
+        <div class="layer-node l1">
+          <div class="tag">Y = 0 · Spawn_L1</div>
+          <div class="title">Katman 1: Gerçek Dünya</div>
+          <div class="meta">20 saniye · 1x Hız</div>
+          <div class="desc">Bilimsel laboratuvar. Makine 20 sn sonunda patlar; çözüm burada uygulanır.</div>
+        </div>
+        <div class="arrow">→ 💥 →</div>
+        <div class="layer-node l3">
+          <div class="tag">Y = 200.000 · Spawn_L3</div>
+          <div class="title">Katman 3: En Derin Katman</div>
+          <div class="meta">120 saniye · 6x Yavaş</div>
+          <div class="desc">Soyut "The Orb" çatlağı. Patlama sonrası ilk buraya düşülür. Gökyüzünden L2 görünür.</div>
+        </div>
+        <div class="arrow">→ ⬆️ →</div>
+        <div class="layer-node l2">
+          <div class="tag">Y = 100.000 · Spawn_L2</div>
+          <div class="title">Katman 2: Orta Katman</div>
+          <div class="meta">60 saniye · 3x Yavaş</div>
+          <div class="desc">Stilize fabrika yankısı. Gökyüzündeki çatlaktan L1'deki makine canlı izlenir.</div>
+        </div>
+        <div class="arrow">→ 🔁 L1</div>
+      </div>
+
+      <div class="subhead">Bu Sistemdeki 3 Temel Kavram Hikâyede Ne Anlama Geliyor?</div>
+      <table>
+        <thead>
+          <tr>
+            <th>Oyun Özelliği</th>
+            <th>Hikâyedeki Karşılığı</th>
+            <th>Oyuncu Ekranda Ne Görür?</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>3 Katman Tek Haritada</strong><br><code>L_MainPersistent</code></td>
+            <td>Üç ayrı gerçeklik düzlemi vardır ama geçişler yükleme ekranı (loading) olmadan anlık yaşanır.</td>
+            <td>Abdii 3 katmanı aynı haritada birbirinden 1 km (<code>100.000</code> birim) uzağa koydu. Katman değiştirmek aslında oyuncuyu diğer bölgeye ışınlamaktır.</td>
+          </tr>
+          <tr>
+            <td><strong>Gökyüzü Çatlağı</strong><br><code>BP_SkyRift</code></td>
+            <td>Alt katmanlar üst katmanın kırılmış yansımasıdır. Oyuncu kafasını kaldırdığında bir üst katmandaki gerçeği görebilir.</td>
+            <td>Katman 2'deyken gökyüzündeki dev çatlaktan Katman 1'deki laboratuvar ve zaman makinesi canlı (yavaş çekim) görünür. Katman 3'teyken gökyüzünde Katman 2 görünür.</td>
+          </tr>
+          <tr>
+            <td><strong>Erken Çıkış Portalı</strong><br><code>BP_EarlyExitTrigger</code></td>
+            <td>Oyuncu aradığı ipucunu bulduğunda 120 saniyenin veya 60 saniyenin bitmesini boşuna beklemek zorunda kalmasın.</td>
+            <td>Katman 3 ve Katman 2'de parlayan bir portal bulunur. Oyuncu isterse o portalla hemen bir üst katmana zıplayabilir.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout info">
+        <strong>Senin (Rojo) Bu Aşamadaki Rolün Nedir?</strong>
+        Bulmacanın kesin senaryosu ve odaların görsel süslemesi henüz askıda — onları daha sonra Abdii tamamlayacak. Senin görevin <strong>oyunun motorunu (iskeletini) çalıştırmak</strong>: Sayaç aksın, 20 sn bitince patlayıp L3'e atsın, L3'ten L2'ye ve L1'e geçilsin, gökyüzündeki çatlaktan üst katman görünsün, karakter <code>Shift</code> ile koşup ekrandaki noktayla objelere sol tıklayabilsin. Abdii sahneye yer tutucuları (<code>PH_...</code> kutuları ve kameraları) koydu; sen bu yer tutuculara gerçek sistemleri bağlayacaksın.
+      </div>
+    </section>
+
+    <!-- BÖLÜM 1: KURULUM VE KURALLAR -->
+    <section class="card" id="sec-prep">
+      <div class="section-header">
+        <h2><span class="step-num">1</span> Başlangıç Kurulumu ve Kırmızı Çizgiler</h2>
+        <span class="path-pill">Branch: rojo</span>
+      </div>
+
+      <div class="callout danger">
+        <strong>ZORUNLU UE 5.6 GÜVENLİK KURALI (LLM'ine Mutlaka Hatırlat)</strong>
+        LLM aracın (Antigravity / Cursor / Claude / Gemini vb.) <strong>Python veya MCP kullanarak <code>.uasset</code>, <code>.umap</code> ya da Blueprint dosyası üretmeye kalkmasın</strong> — UE 5.6'da proje çökmesine yol açar. LLM sana sadece <em>"Unreal Editor'de şuraya tıkla, şu node'ları bağla"</em> diye adım adım tarif verecek; tüm Blueprint'leri editör arayüzünden sen oluşturacaksın.
+      </div>
+
+      <div class="subhead">Sahnede Hazır Bekleyen Yer Tutucular (<code>L_MainPersistent.umap</code>)</div>
+      <p style="margin-top:0; color:var(--muted); font-size:14px;">Abdii aşağıdaki 22 aktörü Outliner klasörlerine yerleştirdi. Koordinatları elle ezberlemene gerek yok; doğrudan haritadaki bu isimleri referans alacaksın:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Outliner Klasörü</th>
+            <th>Spawn Noktası (Actor Tag)</th>
+            <th>Abdii'nin Koyduğu Yer Tutucular</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>Layer1_Real</code></td>
+            <td><code>PlayerStart1</code> (Tag: <code>Spawn_L1</code>)</td>
+            <td><code>PH_TimeMachine</code> (makine yeri), <code>PH_Cam_L1</code> (L2 gökyüzüne yayın yapacak kamera açısı)</td>
+          </tr>
+          <tr>
+            <td><code>Layer2_Mid</code></td>
+            <td><code>PlayerStart2</code> (Tag: <code>Spawn_L2</code>)</td>
+            <td><code>PH_SkyRift_L2</code> (gökyüzü çatlağı yeri), <code>PH_EarlyExit_L2</code> (L1'e çıkış portalı), <code>PH_Cam_L2</code> (L3 gökyüzüne yayın yapacak kamera)</td>
+          </tr>
+          <tr>
+            <td><code>Layer3_Deep</code></td>
+            <td><code>PlayerStart3</code> (Tag: <code>Spawn_L3</code>)</td>
+            <td><code>PH_SkyRift_L3</code> (gökyüzü çatlağı yeri), <code>PH_EarlyExit_L3</code> (L2'ye çıkış portalı)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-prep-1">
+          <div class="check-body">
+            <label class="check-title" for="c-prep-1">Güncel <code>main</code> dalını çek ve <code>rojo</code> branch'ini aç</label>
+            <p class="check-detail">Terminalde: <code>git checkout main &amp;&amp; git pull origin main &amp;&amp; git checkout -b rojo</code> (zaten <code>rojo</code> varsa <code>git merge main</code> ile güncelle). Abdii ile sırayla çalıştığınız için doğrudan <code>L_MainPersistent.umap</code> üzerinde çalışacaksın.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-prep-2">
+          <div class="check-body">
+            <label class="check-title" for="c-prep-2">Klasör sınırlarını kontrol et</label>
+            <p class="check-detail">Yeni dosyalarını sadece <code>_Game/Core/</code>, <code>_Game/Systems/</code>, <code>_Game/UI/</code> ve <code>_Game/Layers/*/Gameplay/</code> klasörlerine aç. <code>Art/</code>, <code>SharedArt/</code>, <code>Audio/</code>, <code>Sequences/</code> içindeki dosyaları taşıma veya değiştirme (sadece kendi Blueprint'lerinde görsel/ses referansı olarak seçebilirsin).</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-prep-3">
+          <div class="check-body">
+            <label class="check-title" for="c-prep-3">Kullandığın LLM'e proje bağlamını yükle</label>
+            <p class="check-detail">Çalışmaya başlamadan önce aşağıdaki başlangıç prompt'unu LLM'ine verip <code>DESIGN_HANDOFF.md</code> dosyasını okumasını sağla.</p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Başlangıç Prompt'u (Önce Bunu Ver)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Dust in Time (Unreal Engine 5.6) projesinde Rojo olarak çekirdek sistemleri kuracağım. Önce proje kökündeki DESIGN_HANDOFF.md dosyasını oku.
+Kurallar:
+1) Python/MCP ile kesinlikle .uasset, .umap veya Blueprint oluşturma. Bana sadece Unreal Editor UI içinden tıklayarak yapacağım adımları ve Blueprint node bağlantılarını net, basit Türkçe ile tarif et.
+2) Sadece Content/_Game/Core, Systems, UI ve Layers/*/Gameplay klasörlerinde yeni asset oluşturacağız; Art, SharedArt, Audio ve Sequences klasörlerini değiştirmeyeceğiz.
+3) Hazır olduğunda bana onay ver, bölüm bölüm ilerleyeceğiz.</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 2: GI_LoopState -->
+    <section class="card" id="sec-gi">
+      <div class="section-header">
+        <h2><span class="step-num">2</span> Oyunun Hafızası — <code>GI_LoopState</code></h2>
+        <span class="path-pill">Content/_Game/Core/GI_LoopState</span>
+      </div>
+
+      <div class="dual-box">
+        <div class="info-panel story">
+          <h4>Hikâyede Neye Denk Geliyor?</h4>
+          <p>Oyuncunun kaçıncı zaman döngüsünde olduğunu (<code>Döngü 1, 2, 3...</code>), şu an hangi gerçeklik katmanında bulunduğunu ve zaman makinesini kurtarıp kurtaramadığını aklında tutan "zaman kaydı"dır.</p>
+        </div>
+        <div class="info-panel tech">
+          <h4>Teknik Olarak Nedir? (GameInstance)</h4>
+          <p>Unreal'da <code>GameInstance</code>, oyun açıldığı andan kapanana kadar hiç silinmeyen tek nesnedir. İleride harita sıfırlansa bile döngü sayısı ve kazanma bilgisi burada güvenle saklanır.</p>
+        </div>
+      </div>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-gi-1">
+          <div class="check-body">
+            <label class="check-title" for="c-gi-1"><code>GI_LoopState</code> Blueprint'ini oluştur (Parent: <code>GameInstance</code>)</label>
+            <p class="check-detail">Konum: <code>Content/_Game/Core/GI_LoopState</code>. Ardından <code>Edit → Project Settings → Maps &amp; Modes → Game Instance Class</code> alanına <code>GI_LoopState</code> seç.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-gi-2">
+          <div class="check-body">
+            <label class="check-title" for="c-gi-2">4 kalıcı değişkeni ekle</label>
+            <p class="check-detail">
+              • <code>LoopCount</code> (Integer, Default: <code>1</code>) — Kaçıncı döngüde olunduğu.<br>
+              • <code>CurrentLayer</code> (Integer, Default: <code>1</code>) — Aktif katman (<code>1</code>, <code>2</code> veya <code>3</code>).<br>
+              • <code>bIsMachineStabilized</code> (Boolean, Default: <code>False</code>) — Makine kurtarılıp oyun kazanıldığında <code>True</code> olur.<br>
+              • <code>bHasSeenIntroExplosion</code> (Boolean, Default: <code>False</code>) — İlk patlama yaşandı mı bilgisi.
+            </p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-gi-3">
+          <div class="check-body">
+            <label class="check-title" for="c-gi-3"><code>ResetLoopState</code> fonksiyonunu yaz</label>
+            <p class="check-detail">Yeni oyun başlatıldığında <code>LoopCount = 1</code>, <code>CurrentLayer = 1</code>, <code>bIsMachineStabilized = False</code>, <code>bHasSeenIntroExplosion = False</code> değerlerini sıfırlar.</p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Bölüm 2 (GI_LoopState)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Bölüm 2'deyiz: Content/_Game/Core/ içinde GameInstance türevi GI_LoopState Blueprint'ini oluşturup Project Settings'ten aktif etmem için adım adım UI tarifi ver.
+İçinde şu değişkenler olacak: LoopCount (Int=1), CurrentLayer (Int=1), bIsMachineStabilized (Bool=False), bHasSeenIntroExplosion (Bool=False) ve hepsini sıfırlayan ResetLoopState fonksiyonu.</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 3: GM_TimeLoop -->
+    <section class="card" id="sec-gm">
+      <div class="section-header">
+        <h2><span class="step-num">3</span> Döngü Yöneticisi ve Zamanlayıcı — <code>GM_TimeLoop</code></h2>
+        <span class="path-pill">Content/_Game/Core/GM_TimeLoop</span>
+      </div>
+
+      <div class="dual-box">
+        <div class="info-panel story">
+          <h4>Hikâyede Neye Denk Geliyor?</h4>
+          <p>Oyunun kurallarını işleten "zaman motoru"dur. 20 saniye dolunca makinenin patlamasını, oyuncunun Katman 3'e savrulmasını, oradan Katman 2'ye çıkmasını ve tekrar gerçek dünyaya dönmesini bu sistem yönetir.</p>
+        </div>
+        <div class="info-panel tech">
+          <h4>Teknik Olarak Nedir? (GameModeBase)</h4>
+          <p><code>GameMode</code> haritanın hakemidir. Geri sayımı tutar, süre bitince oyuncuyu ilgili <code>Spawn_L1 / L2 / L3</code> noktasına ışınlar, gökyüzü çatlak kameralarını açıp kapatır ve ileride Abdii'nin ekleyeceği patlama animasyonlarının (<code>LevelSequence</code>) oynatma hızını katmana göre yavaşlatır.</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Önemli: Zaman Yavaşlaması Nasıl Çalışır?</strong>
+        <code>Set Global Time Dilation</code> kullanırsan oyuncunun yürümesi de 6 kat yavaşlar ve oyun oynanmaz hale gelir! Bunun yerine oyuncu her katmanda normal hızda yürür; sadece süre limiti (<code>20 / 60 / 120 sn</code>) uzar ve ilerideki sahne animasyonlarının <code>PlayRate</code> değeri (<code>1.0 / 0.333 / 0.166</code>) düşürülür.
+      </div>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-gm-1">
+          <div class="check-body">
+            <label class="check-title" for="c-gm-1"><code>GM_TimeLoop</code> oluştur (Parent: <code>GameModeBase</code>) ve <code>L_MainPersistent</code> World Settings'e bağla</label>
+            <p class="check-detail"><code>World Settings → GameMode Override = GM_TimeLoop</code>. Bölüm 4'te karakteri ve controller'ı yaptıktan sonra <code>Default Pawn Class = BP_DustCharacter</code> ve <code>Player Controller Class = PC_DustPlayer</code> seçeceksin.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-gm-2">
+          <div class="check-body">
+            <label class="check-title" for="c-gm-2">Ayarlanabilir süre ve hız değişkenlerini tanımla (Instance Editable / Göz ikonu açık)</label>
+            <p class="check-detail">
+              • <code>Duration_L1</code> (Float = <code>20.0</code>), <code>Duration_L2</code> (Float = <code>60.0</code>), <code>Duration_L3</code> (Float = <code>120.0</code>)<br>
+              • <code>TimeScale_L1</code> (Float = <code>1.0</code>), <code>TimeScale_L2</code> (Float = <code>0.333</code>), <code>TimeScale_L3</code> (Float = <code>0.166</code>)<br>
+              • <code>RemainingTime</code> (Float), <code>CurrentLayer</code> (Integer = <code>1</code>)<br>
+              • <code>ActiveSequences</code> (Array of <code>LevelSequenceActor</code>) — Abdii sonradan sekansları buraya ekleyecek.
+            </p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-gm-3">
+          <div class="check-body">
+            <label class="check-title" for="c-gm-3"><code>StartLayer(int TargetLayer)</code> fonksiyonunu kur</label>
+            <p class="check-detail">
+              1) <code>CurrentLayer</code> ve <code>GI_LoopState.CurrentLayer</code> değerini güncelle.<br>
+              2) <code>RemainingTime</code> değerini ilgili <code>Duration_L1/L2/L3</code> yap.<br>
+              3) <code>GetAllActorsOfClassWithTag(PlayerStart)</code> ile <code>Spawn_L1</code>, <code>Spawn_L2</code> veya <code>Spawn_L3</code> etiketli aktörü bul (bulamazsa doğrudan <code>PlayerStart1/2/3</code> ismine bak) ve oyuncuyu o <code>Location + Rotation</code>'a ışınla (<code>SetActorLocationAndRotation</code> + <code>Controller → SetControlRotation</code>).<br>
+              4) <code>UpdateSkyRifts(TargetLayer)</code> çağırarak sadece doğru gökyüzü çatlağını aç.<br>
+              5) <code>ActiveSequences</code> içindeki her sekansa ilgili <code>TimeScale</code> değerini <code>SetPlayRate</code> ile uygula.
+            </p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-gm-4">
+          <div class="check-body">
+            <label class="check-title" for="c-gm-4">Geri sayım ve döngü geçişini bağla: <code>L1 → Patlama → L3 → L2 → L1</code></label>
+            <p class="check-detail">
+              • <code>BeginPlay</code> anında <code>StartLayer(1)</code> çağır.<br>
+              • <code>0.05 sn</code> looping Timer ile <code>RemainingTime</code> azalt ve HUD'u güncelle.<br>
+              • Süre <code>&lt;= 0</code> olunca: <code>CurrentLayer == 1</code> ise <code>TriggerExplosion()</code> çalıştır → ~0.8 sn bekle → <code>StartLayer(3)</code>. <code>CurrentLayer == 3</code> ise → <code>StartLayer(2)</code>. <code>CurrentLayer == 2</code> ise → <code>GI_LoopState.LoopCount += 1</code> → <code>StartLayer(1)</code>.
+            </p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-gm-5">
+          <div class="check-body">
+            <label class="check-title" for="c-gm-5"><code>TriggerExplosion()</code> ve <code>TriggerVictory()</code> olaylarını ekle</label>
+            <p class="check-detail">
+              • <code>TriggerExplosion</code>: HUD flaş efektini patlat; istersen sahnedeki mevcut <code>SharedArt/AbsorbtionFX/Sounds/S_Absorption_Cue</code> sesini çal ve <code>Layer3_Deep/Art/Env_SciFi/Blueprints/CameraShake/BP_CamShakeRender1_XTREME</code> ile ekranı salla.<br>
+              • <code>TriggerVictory</code>: Timer'ı durdur, <code>GI_LoopState.bIsMachineStabilized = True</code> yap ve HUD'da geçici kazanma mesajı göster.
+            </p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Bölüm 3 (GM_TimeLoop)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Bölüm 3'teyiz: Content/_Game/Core/GM_TimeLoop (GameModeBase) kurulumunu adım adım anlat.
+Akış: L1 (20sn, 1x) -> Patlama -> L3 (120sn, 6x) -> L2 (60sn, 3x) -> L1 (LoopCount + 1).
+Global Time Dilation KULLANMA (karakter yavaşlamasın); sadece RemainingTime süreleri ve ActiveSequences (LevelSequenceActor array) PlayRate'leri (1.0 / 0.333 / 0.166) değişsin.
+StartLayer(int TargetLayer) oyuncuyu PlayerStart etiketlerine (Spawn_L1, Spawn_L2, Spawn_L3) ışınlasın ve Controller ControlRotation'ı da eşitlesin.
+TriggerExplosion (ekran flaşı + opsiyonel S_Absorption_Cue sesi ve BP_CamShakeRender1_XTREME) ve TriggerVictory olayları için node grafiğini açıkça yaz.</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 4: KARAKTER VE ETKİLEŞİM -->
+    <section class="card" id="sec-char">
+      <div class="section-header">
+        <h2><span class="step-num">4</span> Karakter, Koşma ve Crosshair Etkileşimi</h2>
+        <span class="path-pill">Core/BP_DustCharacter · Systems/BPI_Interactable</span>
+      </div>
+
+      <div class="dual-box">
+        <div class="info-panel story">
+          <h4>Hikâyede Neye Denk Geliyor?</h4>
+          <p>Oyuncunun gözü ve elleridir. 20 saniye gibi panik yaratan dar bir sürede makineye doğru <code>Shift</code> ile koşabilmesi, ekrandaki minik noktayı bir şaltere/portala getirip <strong>Sol Tık</strong> ile anında kullanabilmesi hissiyatın temelidir.</p>
+        </div>
+        <div class="info-panel tech">
+          <h4>Teknik Olarak Nedir? (Interface &amp; LineTrace)</h4>
+          <p><code>BPI_Interactable</code> ortak bir "fiş"tir. Karakter kameranın tam ortasından öne görünmez bir ışın (<code>LineTrace</code>) atar. Işın bu fişe sahip bir objeye değerse crosshair parlar; Sol Tık yapılınca obje ne olursa olsun (makine, portal veya ilerideki bulmaca şalteri) kendi <code>Interact</code> kodunu çalıştırır.</p>
+        </div>
+      </div>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-char-1">
+          <div class="check-body">
+            <label class="check-title" for="c-char-1"><code>BPI_Interactable</code> Blueprint Interface oluştur</label>
+            <p class="check-detail">Konum: <code>Content/_Game/Systems/BPI_Interactable</code>. İçine 2 fonksiyon ekle: <code>Interact</code> (Input: <code>Interactor</code> / Actor) ve <code>GetInteractPrompt</code> (Output: <code>PromptText</code> / Text).</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-char-2">
+          <div class="check-body">
+            <label class="check-title" for="c-char-2"><code>IA_Sprint</code> ve <code>IA_Interact</code> Input Action'larını oluşturup <code>IMC_Default</code>'a bağla</label>
+            <p class="check-detail">Konum: <code>Content/_Game/Core/Input/</code>. İkisi de <code>Digital (bool)</code> tipinde olsun. Mevcut <code>Content/Input/IMC_Default</code> içine <code>IA_Sprint → Left Shift</code> ve <code>IA_Interact → Left Mouse Button</code> ekle.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-char-3">
+          <div class="check-body">
+            <label class="check-title" for="c-char-3"><code>BP_DustCharacter</code> ve <code>PC_DustPlayer</code> sınıflarını şablondan türet</label>
+            <p class="check-detail">Mevcut <code>Content/FirstPerson/Blueprints/BP_FirstPersonCharacter</code> ve <code>BP_FirstPersonPlayerController</code> dosyalarına sağ tıklayıp <strong>Create Child Blueprint Class</strong> diyerek <code>Content/_Game/Core/</code> altına taşı ve adlarını <code>BP_DustCharacter</code> / <code>PC_DustPlayer</code> yap. Böylece temel yürüme/kamera ayarları bozulmadan miras alınır.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-char-4">
+          <div class="check-body">
+            <label class="check-title" for="c-char-4"><code>Shift</code> ile koşma (Sprint) mantığını <code>BP_DustCharacter</code> içine ekle</label>
+            <p class="check-detail">Değişkenler: <code>WalkSpeed</code> (Float = <code>450.0</code>), <code>SprintSpeed</code> (Float = <code>750.0</code>). <code>IA_Sprint</code> → <code>Started</code> olunca <code>MaxWalkSpeed = SprintSpeed</code>; <code>Completed / Canceled</code> olunca <code>MaxWalkSpeed = WalkSpeed</code> yap.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-char-5">
+          <div class="check-body">
+            <label class="check-title" for="c-char-5">Crosshair Raycast taraması ve Sol Tık (<code>IA_Interact</code>) tetiklemesini bağla</label>
+            <p class="check-detail">Değişkenler: <code>InteractRange</code> (Float = <code>300.0</code>), <code>CurrentInteractTarget</code> (Actor). <code>0.05 sn</code> Timer ile kameradan ileri <code>LineTraceByChannel (Visibility)</code> at. Vurulan aktör <code>Does Implement Interface (BPI_Interactable)</code> ise hedefi kaydet ve HUD'a <code>SetCrosshairFocused(True, PromptText)</code> yolla; değilse temizle. <code>IA_Interact (Started)</code> anında hedef geçerliyse <code>Interact (Message)</code> çağır.</p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Bölüm 4 (Karakter &amp; Etkileşim)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Bölüm 4'teyiz:
+1) Content/_Game/Systems/BPI_Interactable (Interact(Interactor) ve GetInteractPrompt -> PromptText) oluşturma.
+2) Content/_Game/Core/Input/ içinde IA_Sprint (Left Shift) ve IA_Interact (Left Mouse Button) oluşturup mevcut Content/Input/IMC_Default'a ekleme.
+3) BP_FirstPersonCharacter ve BP_FirstPersonPlayerController'dan Child Blueprint olarak Core/BP_DustCharacter ve Core/PC_DustPlayer türetme.
+4) BP_DustCharacter içinde WalkSpeed (450) / SprintSpeed (750) ile Shift koşma ve 0.05sn Timer + Camera LineTrace (InteractRange=300) ile BPI_Interactable algılayıp Sol Tık ile Interact() çağırma.
+Adım adım Unreal 5.6 UI ve Blueprint node bağlantılarıyla anlat.</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 5: PORTAL VE ZAMAN MAKİNESİ -->
+    <section class="card" id="sec-exit">
+      <div class="section-header">
+        <h2><span class="step-num">5</span> Erken Çıkış Portalı &amp; Zaman Makinesi Kancası</h2>
+        <span class="path-pill">Systems/BP_EarlyExitTrigger · Layer1_Real/Gameplay/BP_TimeMachine</span>
+      </div>
+
+      <div class="dual-box">
+        <div class="info-panel story">
+          <h4>Hikâyede Neye Denk Geliyor?</h4>
+          <p><strong>Portal:</strong> Oyuncu alt katmanlarda (L3 veya L2) işini bitirince kalan saniyelerin dolmasını beklemeden bir üst gerçekliğe zıplamasını sağlar.<br><strong>Zaman Makinesi:</strong> Oyunun merkezi. Patlamak üzere olan makine; oyuncu son çözümünü buraya uygular.</p>
+        </div>
+        <div class="info-panel tech">
+          <h4>Teknik Olarak Nedir?</h4>
+          <p>İkisi de <code>BPI_Interactable</code> kullanan etkileşilebilir aktörlerdir. Bulmaca detayları henüz kilitlenmediği için <code>BP_TimeMachine</code> şimdilik Sol Tık'a tepki veren temiz bir test kancası olarak kurulur; sonra Abdii/Rojo gerçek şalterleri buraya ekler.</p>
+        </div>
+      </div>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-exit-1">
+          <div class="check-body">
+            <label class="check-title" for="c-exit-1"><code>BP_EarlyExitTrigger</code> aktörünü oluştur (<code>Content/_Game/Systems/</code>)</label>
+            <p class="check-detail">Bileşenler: <code>BoxCollision</code> (etkileşim/temas için) + görsel olarak <code>SharedArt/AdvancedPortalsSystemVFX/Blueprints/</code> içinden beğendiğin bir <code>BP_Portal</code> efekti (Child Actor veya sahne görseli).<br>Instance Editable değişkenler: <code>TargetLayer</code> (Integer — L3 için <code>2</code>, L2 için <code>1</code>), <code>PromptText</code> (Text — örn. <code>"Üst Katmana Geç"</code>).</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-exit-2">
+          <div class="check-body">
+            <label class="check-title" for="c-exit-2">Portal tetiklemesini bağla ve sahnedeki yer tutuculara koy</label>
+            <p class="check-detail">Hem <code>BPI_Interactable → Interact</code> (Sol Tık) hem de istersen <code>OnComponentBeginOverlap</code> (içine girince) ile <code>GM_TimeLoop → StartLayer(TargetLayer)</code> çağır (L2'den L1'e çıkıyorsa <code>LoopCount += 1</code> yapmayı unutma).<br><em>Not:</em> Sadece tıklama mı yoksa yürüyüp geçme mi olsun emin olamazsan Abdii'ye sor; varsayılan olarak <strong>Sol Tık + Overlap</strong> ikisini de destekleyebilir veya sadece Sol Tık yapabilirsin. Ardından <code>PH_EarlyExit_L2</code> (<code>TargetLayer=1</code>) ve <code>PH_EarlyExit_L3</code> (<code>TargetLayer=2</code>) konumlarına yerleştir.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-exit-3">
+          <div class="check-body">
+            <label class="check-title" for="c-exit-3"><code>BP_TimeMachine</code> iskeletini oluştur ve <code>PH_TimeMachine</code> yerine koy</label>
+            <p class="check-detail">Konum: <code>Content/_Game/Layers/Layer1_Real/Gameplay/BP_TimeMachine</code>. <code>BPI_Interactable</code> ekle, <code>PromptText = "Zaman Makinesini Kullan"</code> yap. Sol Tık (<code>Interact</code>) yapıldığında şimdilik HUD üzerinden altyazı bas (<code>"Zaman Makinesi aktif — bulmaca burada bağlanacak"</code>) veya test amaçlı bir <code>bDebugInstantWin</code> (Bool=False) değişkeni koy ki açıldığında <code>TriggerVictory()</code> test edilebilsin.</p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Bölüm 5 (Portal &amp; Zaman Makinesi)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Bölüm 5'teyiz:
+1) Content/_Game/Systems/BP_EarlyExitTrigger (Actor): BPI_Interactable implement etsin. Instance Editable TargetLayer (Int) ve PromptText (Text) olsun. Tetiklenince GM_TimeLoop -> StartLayer(TargetLayer) çağırsın (TargetLayer==1 ise GI_LoopState.LoopCount + 1 yapsın). SharedArt/AdvancedPortalsSystemVFX içindeki bir BP_Portal'ı görsel olarak nasıl bağlayacağımı anlat.
+2) Content/_Game/Layers/Layer1_Real/Gameplay/BP_TimeMachine (Actor): BPI_Interactable implement etsin. Interact olunca şimdilik HUD'da ShowSubtitle ile test mesajı göstersin; ayrıca bDebugInstantWin (Bool=False) açılırsa GM_TimeLoop -> TriggerVictory çağırsın.
+Adım adım UI ve Blueprint node tarifini ver.</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 6: GÖKYÜZÜ ÇATLAĞI -->
+    <section class="card" id="sec-rift">
+      <div class="section-header">
+        <h2><span class="step-num">6</span> Gökyüzü Çatlağı — <code>BP_SkyRift</code></h2>
+        <span class="path-pill">Content/_Game/Systems/BP_SkyRift</span>
+      </div>
+
+      <div class="dual-box">
+        <div class="info-panel story">
+          <h4>Hikâyede Neye Denk Geliyor?</h4>
+          <p>Oyunun en vurucu görsel imzasıdır. Oyuncu Katman 2 (Fabrika) veya Katman 3 (Orb) içindeyken kafasını gökyüzüne kaldırdığında, yırtılmış bir yarıktan <strong>bir üst katmandaki gerçekliği canlı olarak</strong> izler. Yani zamanın yukarıda hâlâ akıp patlamaya yaklaştığını kendi gözüyle görür.</p>
+        </div>
+        <div class="info-panel tech">
+          <h4>Teknik Olarak Nasıl Çalışır? (Canlı Güvenlik Kamerası Mantığı)</h4>
+          <p>Bir güvenlik kamerası (<code>SceneCapture2D</code>) üst katmandaki <code>PH_Cam_L1</code> (veya <code>PH_Cam_L2</code>) noktasından görüntü çeker, bunu <code>512×512</code> boyutlu canlı bir resme (<code>RenderTarget</code>) yazar. Gökyüzündeki <code>BP_SkyRift</code> düzlemi de bu canlı resmi materyal olarak ekrana yansıtır.</p>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <strong>Performans Kilidi (FPS Düşüşünü Önlemek İçin Şart)</strong>
+        <code>SceneCapture2D</code> varsayılan haliyle sahneyi her karede iki kez render eder ve FPS'i yarıya düşürür. Bu yüzden 3 kural zorunludur:<br>
+        1) <code>RenderTarget</code> boyutu <strong>512 × 512</strong> olacak.<br>
+        2) <code>Capture Every Frame = False</code> ve <code>Capture on Movement = False</code> yapılacak; yerine <strong>0.042 sn (~24 FPS)</strong> Timer ile <code>CaptureScene()</code> çağrılacak.<br>
+        3) Aynı anda <strong>sadece 1 kamera</strong> açık kalacak (L1'de ikisi de kapalı, L2'de sadece L1 kamerası açık, L3'te sadece L2 kamerası açık).
+      </div>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-rift-1">
+          <div class="check-body">
+            <label class="check-title" for="c-rift-1">İki adet <code>512×512</code> RenderTarget oluştur</label>
+            <p class="check-detail">Konum: <code>Content/_Game/Systems/</code> → <code>RT_SkyRift_L1ToL2</code> ve <code>RT_SkyRift_L2ToL3</code> (Sağ tık → Texture → Render Target, Size X = <code>512</code>, Size Y = <code>512</code>).</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-rift-2">
+          <div class="check-body">
+            <label class="check-title" for="c-rift-2"><code>M_SkyRift</code> çatlak materyalini oluştur</label>
+            <p class="check-detail">Konum: <code>Content/_Game/Systems/M_SkyRift</code>. Shading Model: <code>Unlit</code>, Blend Mode: <code>Masked</code> veya <code>Translucent</code>, <code>Two Sided = True</code>. TextureSample2D parametresinin adını <code>RiftTexture</code> yapıp Emissive Color'a bağla; kenarlarını sert kare olmaktan çıkarmak için basit bir <code>RadialGradientExponential</code> maskesiyle yumuşat.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-rift-3">
+          <div class="check-body">
+            <label class="check-title" for="c-rift-3"><code>BP_SkyRift</code> Blueprint'ini ve 24 FPS Timer mantığını kur</label>
+            <p class="check-detail">
+              Instance Editable değişkenler:<br>
+              • <code>ActiveOnLayer</code> (Integer — L2 çatlağı için <code>2</code>, L3 çatlağı için <code>3</code>)<br>
+              • <code>SourceCameraActor</code> (<code>CameraActor</code> — L2 için <code>PH_Cam_L1</code>, L3 için <code>PH_Cam_L2</code>)<br>
+              • <code>RiftRenderTarget</code> (<code>TextureRenderTarget2D</code>)<br>
+              • <code>CaptureInterval</code> (Float = <code>0.042</code>)<br>
+              <code>BeginPlay</code>'de <code>M_SkyRift</code>'ten Dynamic Material Instance üretip <code>RiftTexture</code> parametresine <code>RiftRenderTarget</code> ata; <code>SourceCameraActor</code> konumunda bir <code>SceneCapture2D</code> bağla/spawn et (<code>Capture Every Frame = False</code>). <code>SetRiftActive(bool bActive)</code> fonksiyonu <code>True</code> gelince <code>CaptureInterval</code> Timer'ıyla <code>CaptureScene()</code> çağırsın, <code>False</code> gelince Timer'ı durdursun.
+            </p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-rift-4">
+          <div class="check-body">
+            <label class="check-title" for="c-rift-4">Sahnedeki <code>PH_SkyRift_L2</code> ve <code>PH_SkyRift_L3</code> konumlarına yerleştirip <code>GM_TimeLoop</code>'a bağla</label>
+            <p class="check-detail">
+              • L2 Gökyüzü: <code>ActiveOnLayer = 2</code>, <code>SourceCameraActor = PH_Cam_L1</code>, <code>RiftRenderTarget = RT_SkyRift_L1ToL2</code>.<br>
+              • L3 Gökyüzü: <code>ActiveOnLayer = 3</code>, <code>SourceCameraActor = PH_Cam_L2</code>, <code>RiftRenderTarget = RT_SkyRift_L2ToL3</code>.<br>
+              • <code>GM_TimeLoop → UpdateSkyRifts(TargetLayer)</code> tüm <code>BP_SkyRift</code> aktörlerini gezip yalnızca <code>ActiveOnLayer == TargetLayer</code> olanı açsın.
+            </p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Bölüm 6 (BP_SkyRift)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Bölüm 6'dayız: Content/_Game/Systems/ içinde gökyüzü çatlağı sistemini kuracağım.
+1) 512x512 iki RenderTarget (RT_SkyRift_L1ToL2 ve RT_SkyRift_L2ToL3).
+2) Unlit, Two Sided, kenarı RadialGradientExponential ile yumuşatılmış, RiftTexture parametreli M_SkyRift materyali.
+3) BP_SkyRift aktörü: Instance Editable ActiveOnLayer (Int), SourceCameraActor (CameraActor), RiftRenderTarget (TextureRenderTarget2D), CaptureInterval (Float=0.042).
+SceneCapture2D üzerinde Capture Every Frame=False ve Capture on Movement=False olacak. SetRiftActive(bool bActive) fonksiyonu True iken 0.042sn looping Timer ile CaptureScene() çağıracak, False iken Timer'ı durduracak.
+4) GM_TimeLoop içindeki UpdateSkyRifts(TargetLayer) fonksiyonunun tüm BP_SkyRift aktörlerini nasıl açıp kapatacağını da göster.</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 7: MINIMAL HUD -->
+    <section class="card" id="sec-hud">
+      <div class="section-header">
+        <h2><span class="step-num">7</span> Minimal Arayüz — <code>WBP_HUD</code></h2>
+        <span class="path-pill">Content/_Game/UI/WBP_HUD</span>
+      </div>
+
+      <div class="dual-box">
+        <div class="info-panel story">
+          <h4>Hikâyede Neye Denk Geliyor?</h4>
+          <p>Oyuncunun panik hissini ve bilgi akışını boğmadan yöneten temiz HUD'dur: yukarıda hızla azalan zaman sayacı, ortada sade bir nişangah noktası, altta ise telsizden konuşan ortağın (Narrator) altyazıları yer alır.</p>
+        </div>
+        <div class="info-panel tech">
+          <h4>Teknik Olarak Nedir? (UMG UserWidget)</h4>
+          <p><code>PC_DustPlayer</code> oyun başında bu widget'ı ekrana ekler ve <code>HUDRef</code> değişkeninde tutar. Karakter (crosshair), <code>GM_TimeLoop</code> (süre/katman/flaş) ve ilerideki hikâye tetikleyicileri (altyazı) doğrudan buradaki fonksiyonları çağırır.</p>
+        </div>
+      </div>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-hud-1">
+          <div class="check-body">
+            <label class="check-title" for="c-hud-1"><code>WBP_HUD</code> oluştur ve 4 görsel bileşeni yerleştir</label>
+            <p class="check-detail">
+              • <strong>Orta Nişangah:</strong> <code>Img_Crosshair</code> (6–8 px yuvarlak nokta, ekranın tam ortasında) + hemen altında <code>Txt_InteractPrompt</code> (etkileşilebilir objeye bakınca görünen metin).<br>
+              • <strong>Üst Bilgi:</strong> <code>Txt_Timer</code> (<code>00:20</code>), <code>Txt_LayerInfo</code> (<code>KATMAN 1 · 1x</code>), <code>Txt_LoopCount</code> (<code>DÖNGÜ 1</code>).<br>
+              • <strong>Alt Altyazı:</strong> <code>Txt_Subtitle</code> (altta ortalı, varsayılan olarak gizli).<br>
+              • <strong>Patlama / Geçiş Flaş Katmanı:</strong> <code>Img_FlashOverlay</code> (tam ekran beyaz/turuncu Image, <code>Opacity = 0</code>, Hit Test Invisible).
+            </p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-hud-2">
+          <div class="check-body">
+            <label class="check-title" for="c-hud-2">4 yardımcı fonksiyonu ekle ve <code>PC_DustPlayer → BeginPlay</code>'den ekrana bağla</label>
+            <p class="check-detail">
+              • <code>UpdateTimerUI(Float TimeLeft, Int Layer, Int LoopCount)</code><br>
+              • <code>SetCrosshairFocused(Bool bFocused, Text Prompt)</code> — Odaklanınca nokta büyüsün/parlasın ve <code>Txt_InteractPrompt</code> görünsün.<br>
+              • <code>ShowSubtitle(Text Message, Float Duration)</code> — Altyazıyı gösterip süre sonunda gizlesin.<br>
+              • <code>PlayTransitionFlash()</code> — <code>Img_FlashOverlay</code> opaklığını hızlıca 1'e çıkarıp 0'a indirsin (Widget Animation).
+            </p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Bölüm 7 (WBP_HUD)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Bölüm 7'deyiz: Content/_Game/UI/WBP_HUD (UserWidget) tasarımı ve PC_DustPlayer -> BeginPlay üzerinden HUDRef ile Viewport'a eklenmesi için adım adım rehber ver.
+Bileşenler: Img_Crosshair (ekran ortası 8px nokta), Txt_InteractPrompt, Txt_Timer, Txt_LayerInfo, Txt_LoopCount, Txt_Subtitle, Img_FlashOverlay (tam ekran, Opacity=0, Not Hit-Testable).
+Fonksiyonlar: UpdateTimerUI(TimeLeft, Layer, LoopCount), SetCrosshairFocused(bFocused, Prompt), ShowSubtitle(Message, Duration), PlayTransitionFlash().</pre>
+      </div>
+    </section>
+
+    <!-- BÖLÜM 8: TEST VE DEVİR -->
+    <section class="card" id="sec-test">
+      <div class="section-header">
+        <h2><span class="step-num">8</span> Uçtan Uca Test ve Sırayı Abdii'ye Devretme</h2>
+        <span class="path-pill">PR: rojo → main</span>
+      </div>
+
+      <p style="margin-top:0; color:var(--muted); font-size:14px;">Editörde <strong>Play (PIE)</strong> tuşuna basıp aşağıdaki tüm döngüyü tek seferde doğrula. Hepsi hatasız çalıştığında Abdii ortam sanatını ve bulmacayı hazır çalışan bir motorun üzerine giydirebilecek.</p>
+
+      <ul class="checklist">
+        <li class="check-item">
+          <input type="checkbox" id="c-test-1">
+          <div class="check-body">
+            <label class="check-title" for="c-test-1">Test 1 — Katman 1 (<code>Spawn_L1</code>): 20 sn geri sayım, <code>Shift</code> koşma ve <code>BP_TimeMachine</code></label>
+            <p class="check-detail">Oyun L1'de başlar, süre 20'den iner, <code>Shift</code> basılıyken karakter hızlanır. <code>BP_TimeMachine</code>'e bakınca orta nokta büyür/prompt çıkar, Sol Tık yapınca altyazı görünür.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-test-2">
+          <div class="check-body">
+            <label class="check-title" for="c-test-2">Test 2 — Patlama ve Katman 3 (<code>Spawn_L3</code>): 120 sn ve Gökyüzü Çatlağı</label>
+            <p class="check-detail">20 sn dolunca flaş/patlama tetiklenir ve oyuncu <code>Spawn_L3</code>'e ışınlanır. Süre <code>120 sn</code> başlar. Yukarı bakınca <code>BP_SkyRift</code> içinde Katman 2 canlı (24 FPS) görünür. <code>BP_EarlyExitTrigger</code> ile L2'ye erken çıkılabilir.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-test-3">
+          <div class="check-body">
+            <label class="check-title" for="c-test-3">Test 3 — Katman 2 (<code>Spawn_L2</code>) ve Döngü 2'ye Dönüş</label>
+            <p class="check-detail">L2'de süre <code>60 sn</code> başlar; gökyüzündeki çatlaktan Katman 1'deki makine canlı görünür. Süre bitince veya <code>BP_EarlyExitTrigger</code> kullanılınca oyuncu L1'e döner ve HUD'da <code>DÖNGÜ 2</code> yazar.</p>
+          </div>
+        </li>
+        <li class="check-item">
+          <input type="checkbox" id="c-test-4">
+          <div class="check-body">
+            <label class="check-title" for="c-test-4">Kaydet, Editörü Kapat, <code>DESIGN_HANDOFF.md</code> Güncelle ve PR Aç</label>
+            <p class="check-detail">
+              1) Unreal'da <code>Ctrl + Shift + S</code> (Save All) yap ve editörü tamamen kapat.<br>
+              2) LLM'ine <code>DESIGN_HANDOFF.md</code> içindeki Canlı Durum &amp; Devir Panosu'nu güncellet (kurduğun dosya isimlerini yazsın).<br>
+              3) <code>git add . &amp;&amp; git commit -m "feat: core time loop, interaction, sky rift and HUD" &amp;&amp; git push -u origin rojo</code> çalıştır ve GitHub'da <strong><code>rojo → main</code></strong> Pull Request açıp Abdii'ye haber ver.
+            </p>
+          </div>
+        </li>
+      </ul>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>LLM Prompt — Devir Kapanışı (PR Öncesi)</span>
+          <button class="copy-btn" data-copy>Kopyala</button>
+        </div>
+        <pre class="prompt-text">Rojo olarak çekirdek sistemleri (GI_LoopState, GM_TimeLoop, BP_DustCharacter, PC_DustPlayer, BPI_Interactable, BP_EarlyExitTrigger, BP_TimeMachine iskeleti, BP_SkyRift, WBP_HUD) Unreal Editor içinde kurup PIE ile test ettim.
+1) git status ve Saved/Logs/DustInTime.log dosyasını kontrol edip hata veya istenmeyen dosya sızıntısı var mı raporla.
+2) DESIGN_HANDOFF.md içindeki Canlı Durum ve Devir Panosu'nu "Rojo Faz 4 tamamlandı, sıra Abdii Faz 3 (ortam &amp; bulmaca) aşamasında" şeklinde güncelle. Onay verirsem commit + push yapıp rojo -> main PR açacağım.</pre>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+  const STORAGE_KEY = 'dust_in_time_rojo_checklist_v1';
+  const checkboxes = Array.from(document.querySelectorAll('.check-item input[type="checkbox"]'));
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const resetBtn = document.getElementById('resetBtn');
+
+  function loadState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      checkboxes.forEach(cb => {
+        cb.checked = Boolean(saved[cb.id]);
+        cb.closest('.check-item').classList.toggle('checked', cb.checked);
+      });
+    } catch (e) {}
+    updateProgress();
+  }
+
+  function saveState() {
+    const state = {};
+    checkboxes.forEach(cb => { state[cb.id] = cb.checked; });
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function updateProgress() {
+    const total = checkboxes.length;
+    const done = checkboxes.filter(cb => cb.checked).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    progressFill.style.width = pct + '%';
+    progressText.textContent = `${done} / ${total} (%${pct})`;
+
+    document.querySelectorAll('[data-toc]').forEach(badge => {
+      const secId = badge.getAttribute('data-toc');
+      const sec = document.getElementById(secId);
+      if (!sec) return;
+      const items = Array.from(sec.querySelectorAll('input[type="checkbox"]'));
+      const secDone = items.filter(i => i.checked).length;
+      badge.textContent = `${secDone}/${items.length}`;
+      badge.classList.toggle('done', items.length > 0 && secDone === items.length);
+    });
+  }
+
+  checkboxes.forEach(cb => {
+    cb.addEventListener('change', () => {
+      cb.closest('.check-item').classList.toggle('checked', cb.checked);
+      saveState();
+      updateProgress();
+    });
+  });
+
+  resetBtn.addEventListener('click', () => {
+    if (!confirm('Tüm checklist işaretleri sıfırlansın mı?')) return;
+    checkboxes.forEach(cb => {
+      cb.checked = false;
+      cb.closest('.check-item').classList.remove('checked');
+    });
+    saveState();
+    updateProgress();
+  });
+
+  document.querySelectorAll('[data-copy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const pre = btn.closest('.prompt-box').querySelector('.prompt-text');
+      const text = pre.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      const orig = btn.textContent;
+      btn.textContent = 'Kopyalandı ✓';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = orig;
+        btn.classList.remove('copied');
+      }, 1600);
+    });
+  });
+
+  loadState();
+</script>
+</body>
+</html>
