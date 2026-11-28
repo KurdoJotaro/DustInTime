@@ -7,31 +7,32 @@
 
 ## 0. Canlı Durum ve Devir Panosu (Abdii ↔ Rojo Relay)
 
-* **Mevcut Faz:** **Faz 1 Tamamlandı** (`https://github.com/KurdoJotaro/DustInTime`) → **Faz 2 (3 Geniş Alan Zemin & Dikey Dilim)** başlıyor.
-* **Şu Anki Sıra:** **Abdii** (`abdii` branch'inde `L_MainPersistent` içinde 3 geniş alan kurulumunu ve asset `Migrate` işlemini yapıyor).
+* **Mevcut Faz:** **Abdii Faz 1 & Faz 2 Tamamlandı ✅** (`L_MainPersistent` katman iskeleti + 7 paket temiz `Migrate`) → **Abdii Faz 3 (Ortam Kurulumu, `PH_...` Yer Tutucuları & `Level Sequence`)** başlıyor.
+* **Şu Anki Sıra:** **Abdii** (`abdii` branch'inde yerel commit alındı; Faz 3 bitince tek PR ile `main`'e açılacak).
 * **Git Akışı (Branch + PR):** Doğrudan `main`'e push yapılmaz. **Abdii** (`abdii` / `abdii/<görev>`) ve **Rojo** (`rojo` / `rojo/<görev>`) kendi branch'lerinde çalışır, pushlar ve GitHub üzerinden `main`'e **Pull Request (PR)** açar.
 
 ### Dosya / Klasör Sahipliği Kilidi (Zero-Conflict Contract)
 
 | Alan / Klasör | Sahibi | Not |
 | :--- | :--- | :--- |
-| `Layers/*/Art/`, `Layers/*/Sequences/`, `Audio/` | **Abdii** | Görsel ortam, ışık, SkySphere/PostProcess, ses ve Sequencer sahnelemeleri |
-| `Core/`, `Systems/`, `UI/`, `Layers/*/Gameplay/` | **Rojo** | Timer, katman geçişi, monitör sistemi, etkileşim, Zaman Makinesi (`BP_TimeMachine`), HUD |
+| `Layers/*/Art/`, `Layers/*/Sequences/`, `SharedArt/`, `Audio/` | **Abdii** | Görsel ortam, ışık, SkySphere/PostProcess, ortak VFX/gökyüzü, ses ve Sequencer sahnelemeleri |
+| `Core/`, `Systems/`, `UI/`, `Layers/*/Gameplay/` | **Rojo** | Timer, katman geçişi, `BP_SkyRift`, etkileşim, Zaman Makinesi (`BP_TimeMachine`), HUD |
 | `Maps/L_MainPersistent`, `Config/*.ini`, `DustInTime.uproject` | **Ortak** | Sırayla (turn-based PR) düzenlenir; sahne içi düzen Outliner klasörleriyle sağlanır |
 
 ### Katman Koordinat ve İsimlendirme Sözleşmesi (Abdii ↔ Rojo Arayüzü)
 
 * **Tek Ana Harita:** `L_MainPersistent` *(Sublevel yok; 3 geniş katman tek harita içinde **1 km (`100.000` birim)** aralıkla ve World Outliner klasörlerinde — `Layer1_Real`, `Layer2_Mid`, `Layer3_Deep` — tutulur).*
-* **Katman Koordinatları, Spawn Etiketleri & Ortam Paketleri:**
-  * **Katman 1 (Gerçek Dünya — Bilimsel Tesis):** `(0, 0, 0)` · Spawn etiketi: `Spawn_L1` · **`Sci-Fi Bio Laboratory`** *(291k vert'lik 3 ağaç hariç, dokular 1K)* + **`LED_Generator`** *(yalnızca `M_Led`/`MI_Led`)* + `Realistic Lab`'den 3–5 cihaz.
-  * **Katman 2 (Orta Katman — Stilize Yankı):** `(0, 100000, 0)` · Spawn etiketi: `Spawn_L2` · **`Modular Low Poly Factory [Desktop & Mobile]`** *(69 mesh, 2 materyal, 2× 1K doku)* + **`AdvancedPortalsSystemVFX`**.
-  * **Katman 3 (En Derin Katman — Soyut Çatlak):** `(0, 200000, 0)` · Spawn etiketi: `Spawn_L3` · **`SciFi Dark Fantasy — 'The Orb'`** *(39 mesh + Orb + Niagara FX)* + **`AdvancedPortalsSystemVFX`**.
+* **Katman Koordinatları, Spawn Etiketleri & Aktarılan Paketler (`Content/_Game/`):**
+  * **Katman 1 (Gerçek Dünya — Bilimsel Tesis):** `(0, 0, 0)` · Spawn etiketi: `Spawn_L1` · `Layer1_Real/Art/`: **`SciFi_BioLaboratory`**, **`LED_Generator`**, **`M_Sky_L1`**
+  * **Katman 2 (Orta Katman — Stilize Yankı):** `(0, 100000, 0)` · Spawn etiketi: `Spawn_L2` · `Layer2_Mid/Art/`: **`Factory_LP`**
+  * **Katman 3 (En Derin Katman — Soyut Çatlak):** `(0, 200000, 0)` · Spawn etiketi: `Spawn_L3` · `Layer3_Deep/Art/`: **`Env_SciFi`** *(The Orb)*
+  * **Ortak Görsel / VFX (`SharedArt/`):** **`AbsorbtionFX`**, **`AdvancedPortalsSystemVFX`**, **`Chaotic_Skies`**
 
-### Abdii'nin Aktif Görevleri (Şimdi)
+### Abdii'nin Aktif Görevleri
 
-1. ~~`Content/_Game/` klasör iskeletini ve tek ana harita `L_MainPersistent`'ı (`Empty Level`) oluşturmak + `Maps & Modes` varsayılanı yapmak + `abdii` branch'ine geçmek.~~ **(Tamamlandı ✅)**
-2. Geçici boş `AssetStaging` UE 5.6 projesinden yalnızca seçilen hafif mesh/materyal/VFX'leri `Migrate` ederek `Content/_Game/Layers/` altına almak (büyük paketleri asla doğrudan `DustInTime`'a eklememek).
-3. `L_MainPersistent` içinde `(0,0,0)`, `(0,100000,0)`, `(0,200000,0)` merkezlerine 3 geniş alanı (`Layer1_Real`, `Layer2_Mid`, `Layer3_Deep` Outliner klasörleri), kendi `SkySphere` + `Unbound=False` `PostProcessVolume` + `PlayerStart` (`Spawn_L1`, `Spawn_L2`, `Spawn_L3`), gökyüzü/`The Orb` yüzeyi çatlak penceresi konumu, Erken Çıkış portalı ve Zaman Makinesi yer tutucularını yerleştirmek.
+1. ~~**Faz 1 (Harita & İzolasyon):** `Content/_Game/` klasörleri, tek harita `L_MainPersistent`, global atmosfer temizliği, Outliner klasörleri (`Layer1_Real/Layer2_Mid/Layer3_Deep`), `Spawn_L1/L2/L3`, geçici zeminler, `Unbound=False` `PostProcessVolume`'ler, `Unlit + Two Sided` SkySphere'ler ve yerel ışıklar + `abdii` branch.~~ **(Tamamlandı ✅)**
+2. ~~**Faz 2 (Asset Ayıklama & Aktarım):** `AssetStaging` temizliği, 7 paketin (`SciFi_BioLaboratory`, `LED_Generator`, `Factory_LP`, `Env_SciFi`, `AbsorbtionFX`, `AdvancedPortalsSystemVFX`, `Chaotic_Skies`) `Migrate` + editör içi taşıma + `Fix Up Redirectors` + `Maximum Texture Size = 1024` işlemleri.~~ **(Tamamlandı ✅)**
+3. **Faz 3 (Şimdi — Sahneleme & Devir):** 3 geniş ortamı gözle kurmak, Rojo için yer tutucuları (`PH_...`) ve `Level Sequence` taslaklarını yerleştirmek, bulmaca detayını netleştirmek ve ardından `abdii → main` tek PR açmak.
 
 ### Rojo Geldiğinde Hazır Görev Kuyruğu (Rojo'nun Ajanı İçin Başlangıç Listesi)
 
@@ -47,6 +48,7 @@
 | :--- | :--- | :--- | :--- |
 | **2026-11-27** | **Abdii** | UE 5.6 `DustInTime` projesi, `.gitignore`, `proje-yöneticisi.bat`, ilk GitHub push (`main`) tamamlandı. | Sıradaki: Abdii `abdii` branch'ine geçip zemin ve tasarımı kilitleyecek. |
 | **2026-11-28** | **Abdii** | Final hikaye (**Zaman Makinesi + Narrator altyazı**), `3 → 2 → 1` mekanik zinciri ve UE 5.6 doğrulamalı 3 katman asset listesi (`0 / 100000 / 200000`) kilitlendi. | Sıradaki: Abdii `AssetStaging`'den `Migrate` + `L_MainPersistent` içinde 3 geniş katman kurulumunu yapacak. |
+| **2026-11-28 (Faz 1-2)** | **Abdii** | `L_MainPersistent` katman iskeleti, 7 paket ayıklanıp `Migrate` + `Fix Up Redirectors` + `Max Texture Size=1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB, 0 log/redirector hatası, >80 MB dosya yok; `abdii` yerel commit). | Sıradaki: Abdii Faz 3 (ortam dizilimi + `PH_...` yer tutucuları + bulmaca netleştirme) bitirip tek PR ile `main`'e alacak; Rojo için `Core/`, `Systems/`, `UI/` boş ve hazır. |
 
 ## 1. Proje Özeti ve Kısıtlar
 
@@ -83,6 +85,7 @@
 4. **Katman 1 (Gerçek Dünya — `Sci-Fi Bio Laboratory` · 1x Gerçek Zaman · Varsayılan 20 sn):**
    * Katman 2'de öğrendiği kesin sıra ve prosedürle zaman makinesindeki fiziksel şalter/röle/kapatma kolunu indirip dengesizliği durdurur.
 5. **Erken Yukarı Çıkış (`AdvancedPortalsSystemVFX`):** Önceki döngülerde bir katmanın bilgisini zaten çözmüş olan oyuncu, her alt katmandaki tek yönlü çatlak portalından erken yukarı çıkar. Harcanmayan gerçek saniyeler üst katmanlara (özellikle Katman 1'deki zaman makinesi süresine) ek süre olarak kalır.
+* **Askıdaki Bulmaca Detayı:** `3 → 2 → 1` somut bulmaca mekaniği (pseudo-bilimsel + narrative destekli; gerekirse Blender MCP ile özel pivotlu şalter/jiroskop/boru üretimi) ortamlar gözle kurulduktan sonra kesinleştirilmek üzere şimdilik esnek bırakılmıştır.
 
 ### 2.4. Zaman Matematiği, Süre Göstergesi ve Gökyüzü Çatlağı
 
@@ -94,17 +97,17 @@
 
 ## 3. Doğrulanmış UE 5.6 Asset & Geniş Alan Kuralları
 
-### 3.1. Asset Güvenlik Notları (Teknik Taramadan Geçmiş Liste)
+### 3.1. Asset Güvenlik Notları (Doğrulanmış ve Aktarılmış Paketler)
 
-* **Katman 1 — `Sci-Fi Bio Laboratory`** *(UE 5.0–5.8 uyumlu, 120 modüler mesh)*:
-  * 291k vert'lik 3 ağaç mesh'i **alınmayacak**; dokular 1K'ya çekilecek.
-  * Ek: Yerel **`LED_Generator`** (`Substance` dosyası hariç yalnızca `M_Led`/`MI_Led` materyalleri) + `Realistic Lab`'den 3–5 küçük cihaz (4K dokuları 1K yapılacak).
-* **Katman 2 — `Modular Low Poly Factory [Desktop & Mobile]`** *(UE 5.2–5.7 uyumlu, 69 mesh, 2 materyal, 2× 1024px doku)*:
-  * Repo için en hafif ve en temiz geniş alan paketi.
-* **Katman 3 — `SciFi Dark Fantasy Environment — 'The Orb'`** *(UE 5.4–5.8 uyumlu, 39 mesh + Orb + Niagara FX)*:
-  * Kompakt ve atmosferik soyut merkez alanı.
-* **Ortak VFX:** Yerel **`AdvancedPortalsSystemVFX`** (`BP_Portal_1..10`, ~0,1 MB/adet) — Erken Çıkış portalları için.
-* **Kullanılmayacaklar:** `6 Axis Industrial Robot Arm` (FBX-only, rig'siz tek mesh), `Display Terminal` (GLB-only), `Flying Fantasy Town` (443 doku, çok ağır), `Chaotic_Skies` terrain haritaları (tanesi 540+ MB).
+* **Katman 1 — `SciFi_BioLaboratory` + `LED_Generator` + `M_Sky_L1` (`Layer1_Real/Art/`, ~357 MB):**
+  * Bitkiler/kutular/`SkeletalMesh` ve `LED_Generator/Substance` ayıklandı; dokular `Maximum Texture Size = 1024` yapıldı *(diskteki kaynak boyutu ~357 MB, VRAM/build 1K)*.
+* **Katman 2 — `Factory_LP` (`Layer2_Mid/Art/`, ~1,97 MB):**
+  * `Modular Low Poly Factory [Desktop & Mobile]` — 69 mesh, 2 materyal, 2× 1024px doku; ultra hafif geniş alan.
+* **Katman 3 — `Env_SciFi` (`Layer3_Deep/Art/`, ~381 MB):**
+  * `SciFi Dark Fantasy Environment — 'The Orb'` — `Characters` (`Murdock`) ve ekstra `.umap` haritaları ayıklandı; dokular `1024` yapıldı.
+* **Ortak Görsel / VFX (`SharedArt/`, ~322 MB):**
+  * **`AbsorbtionFX`** (119,55 MB), **`AdvancedPortalsSystemVFX`** (94,65 MB — Erken Çıkış portalları & çatlak çerçevesi), **`Chaotic_Skies`** (107,38 MB — terrain/heightmap/haritalar ayıklandı, yalnızca gökyüzü materyal/dokuları alındı).
+* **Harici Tutulanlar (Sızıntı Yok):** Ekstra `.umap` haritaları, `Env_SciFi/Characters` (`Murdock`), `Realistic Lab` (`Lab` 4K şişkinliği), BioLab bitkileri/kutuları/`SkeletalMesh`, `LED_Generator/Substance`, `Chaotic_Skies` terrain/heightmap, `6 Axis Industrial Robot Arm`, `Display Terminal`, `Flying Fantasy Town`, `Warehouse Environment`.
 
 ### 3.2. Geniş Alan Kurulum Kuralları (Tek Level İçinde 3 Biyom)
 
@@ -160,9 +163,10 @@ Content/
     │   ├── BP_EarlyExitTrigger  (AdvancedPortalsSystemVFX + üst katmana erken geçiş)
     │   └── BP_TimeMachine       (Katman 1 ana hedefi — zaman makinesi)
     ├── Layers/
-    │   ├── Layer1_Real/         (Art + Sequences + Gameplay)
-    │   ├── Layer2_Mid/          (Art + Sequences + Gameplay)
-    │   └── Layer3_Deep/         (Art + Sequences + Gameplay)
+    │   ├── Layer1_Real/         (Art: SciFi_BioLaboratory, LED_Generator, M_Sky_L1 + Sequences + Gameplay)
+    │   ├── Layer2_Mid/          (Art: Factory_LP + Sequences + Gameplay)
+    │   └── Layer3_Deep/         (Art: Env_SciFi + Sequences + Gameplay)
+    ├── SharedArt/               (AbsorbtionFX, AdvancedPortalsSystemVFX, Chaotic_Skies)
     ├── Maps/
     │   └── L_MainPersistent     (3 geniş katmanı 0 / 100000 / 200000 koordinatlarında tutan tek ana harita)
     ├── UI/
@@ -173,9 +177,10 @@ Content/
 
 ## 6. Fazlar ve Yol Haritası
 
-1. **Faz 0 — Hızlı Kilit (Tamamlandı):** Proje adı (`Dust in Time` / `DustInTime`), UE 5.6 Saf Blueprint kararı, Zaman Makinesi + Narrator hikayesi, `3 → 2 → 1` zinciri ve doğrulanmış asset listesi kilitlendi.
-2. **Faz 1 — Altyapı & Repo Kurulumu (Tamamlandı):** UE 5.6 projesi oluşturuldu, GitHub (`KurdoJotaro/DustInTime`) bağlantısı ve ilk temiz push yapıldı.
-3. **Faz 2 — Dikey Dilim (Vertical Slice - Öncelik 1):**
-   * `Abdii`: `Content/_Game/` klasörleri + `AssetStaging` üzerinden hafif `Migrate` + `L_MainPersistent` içinde 3 geniş katman zemini (`0 / 100000 / 200000`), `Spawn_L1/L2/L3`, gökyüzü/Orb çatlağı konumu ve yer tutucular.
-   * `Rojo`: `MasterTimer` (`20/60/120 sn`), ilk ölüm → `3 → 2 → 1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`SceneCapture2D` + `Level Sequence` `Play Rate`), `BPI_Interactable`, `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı).
-4. **Faz 3 — Sıralı/Temiz Üretim:** Dikey dilim çalıştıktan sonra **Abdii** ortam/ses/sequencer/narrator sahnelemelerini, **Rojo** ise bulmaca ve sistem mekaniklerini sırayla `abdii` / `rojo` branch'leri ve PR akışıyla tamamlar.
+1. **Faz 0 — Hızlı Kilit (Tamamlandı):** Proje adı (`Dust in Time` / `DustInTime`), UE 5.6 Saf Blueprint kararı, Zaman Makinesi + Narrator hikayesi ve `3 → 2 → 1` çatısı kilitlendi.
+2. **Faz 1 — Altyapı & Repo + Harita İskeleti (Tamamlandı):** UE 5.6 projesi, GitHub (`KurdoJotaro/DustInTime`), `abdii` branch'i, `L_MainPersistent` ve 3 katman izolasyonu (`0 / 100000 / 200000`, SkySphere, `PostProcessVolume`) kuruldu.
+3. **Faz 2 — Asset Ayıklama & Aktarım (Tamamlandı):** 7 paket temizlenip `Migrate` edildi, `Fix Up Redirectors` ve `Max Texture Size = 1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB).
+4. **Faz 3 — Abdii Ortam Kurulumu + Tek PR (Aktif):**
+   * `Abdii`: 3 geniş ortamı gözle kurar, Rojo için `PH_...` yer tutucularını ve `Level Sequence` taslaklarını yerleştirir, bulmaca detayını netleştirip `abdii → main` tek PR açar.
+5. **Faz 4 — Rojo Mekanik Dikey Dilim & Tamamlama:**
+   * `Rojo`: `MasterTimer` (`20/60/120 sn`), ilk ölüm → `3 → 2 → 1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`SceneCapture2D` + `Level Sequence` `Play Rate`), `BPI_Interactable`, `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı) sistemlerini `rojo` branch'inden PR ile tamamlar.
