@@ -7,8 +7,8 @@
 
 ## 0. Canlı Durum ve Devir Panosu (Abdii ↔ Rojo Relay)
 
-* **Mevcut Faz:** **Abdii Faz 1 & Faz 2 Tamamlandı ✅ · `PH_...` & Mekanik Kuralları Kilitlendi** → **Abdii Faz 3 (Ortam Kurulumu & `Level Sequence`)** devam ediyor.
-* **Çalışma Düzeni:** **Rojo ile sırayla çalışıyoruz; Rojo doğrudan `L_MainPersistent.umap` üzerinden devam edebilir.** Abdii Faz 3'ü tamamlayınca `abdii → main` tek PR açılacak.
+* **Mevcut Faz:** **Abdii Faz 1 & Faz 2 + PR #1 (`32e89ae`) Tamamlandı ✅** → **Sıra Rojo'da (Faz 4 Mekanik Dikey Dilim)** *(ve ardından Abdii Faz 3 ortam detaylarına devam edecek)*.
+* **Çalışma Düzeni:** **Rojo ile sırayla çalışıyoruz; PR #1 `main`'e merge edildiği için Rojo doğrudan güncel `main`'den `rojo` branch'ini açıp `L_MainPersistent.umap` üzerinden devam edebilir.**
 * **Git Akışı (Branch + PR):** Doğrudan `main`'e push yapılmaz. **Abdii** (`abdii` / `abdii/<görev>`) ve **Rojo** (`rojo` / `rojo/<görev>`) kendi branch'lerinde çalışır, pushlar ve GitHub üzerinden `main`'e **Pull Request (PR)** açar.
 
 ### Dosya / Klasör Sahipliği Kilidi (Zero-Conflict Contract)
@@ -23,34 +23,37 @@
 
 * **Tek Ana Harita:** `L_MainPersistent` *(Sublevel yok; 3 geniş katman tek harita içinde **1 km (`100.000` birim)** aralıkla ve World Outliner klasörlerinde — `Layer1_Real`, `Layer2_Mid`, `Layer3_Deep` — tutulur).*
 * **Katman Koordinatları, Spawn Etiketleri & Aktarılan Paketler (`Content/_Game/`):**
-  * **Katman 1 (Gerçek Dünya — Bilimsel Tesis):** `(0, 0, 0)` · Spawn etiketi: `Spawn_L1` · `Layer1_Real/Art/`: **`SciFi_BioLaboratory`**, **`LED_Generator`**, **`M_Sky_L1`**
-  * **Katman 2 (Orta Katman — Stilize Yankı):** `(0, 100000, 0)` · Spawn etiketi: `Spawn_L2` · `Layer2_Mid/Art/`: **`Factory_LP`**
-  * **Katman 3 (En Derin Katman — Soyut Çatlak):** `(0, 200000, 0)` · Spawn etiketi: `Spawn_L3` · `Layer3_Deep/Art/`: **`Env_SciFi`** *(The Orb)*
+  * **Katman 1 (Gerçek Dünya — Bilimsel Tesis):** `(0, 0, 0)` · Spawn etiketi: `Spawn_L1` (`PlayerStart1`) · `Layer1_Real/Art/`: **`SciFi_BioLaboratory`**, **`LED_Generator`**, **`M_Sky_L1`**
+  * **Katman 2 (Orta Katman — Stilize Yankı):** `(0, 100000, 0)` · Spawn etiketi: `Spawn_L2` (`PlayerStart2`) · `Layer2_Mid/Art/`: **`Factory_LP`**
+  * **Katman 3 (En Derin Katman — Soyut Çatlak):** `(0, 200000, 0)` · Spawn etiketi: `Spawn_L3` (`PlayerStart3`) · `Layer3_Deep/Art/`: **`Env_SciFi`** *(The Orb)*
   * **Ortak Görsel / VFX (`SharedArt/`):** **`AbsorbtionFX`**, **`AdvancedPortalsSystemVFX`**, **`Chaotic_Skies`**
 
 ### `L_MainPersistent.umap` İçine Yerleştirilen Aktörler ve Yer Tutucular (`Outliner`: 22 Aktör)
 
-> **Not:** Yer tutucuların kesin konum ve rotasyonları sahne kurulumuna göre değişebileceği için buraya sabit koordinat yazılmamıştır; Rojo doğrudan `L_MainPersistent.umap` içindeki aşağıdaki aktör isimlerinin transform'unu referans almalıdır.
+> **Not:** Yer tutucuların kesin konum ve rotasyonları sahne kurulumuna göre değişebileceği için buraya sabit koordinat yazılmamıştır; Rojo doğrudan `L_MainPersistent.umap` içindeki aşağıdaki aktör isimlerinin transform'unu referans almalıdır. `PlayerStart1`, `PlayerStart2`, `PlayerStart3` aktörlerinin **`Actor Tag`** değerleri sırasıyla `Spawn_L1`, `Spawn_L2`, `Spawn_L3` olarak hedeflenmiştir (ışınlamada Tag veya doğrudan ilgili `PlayerStart` referansı kullanılabilir).
 
 | Outliner Klasörü | Yer Tutucu Aktör (Tipi) | Katman İskelet Aktörleri |
 | :--- | :--- | :--- |
-| **`Layer1_Real`** | `PH_TimeMachine` (`StaticMeshActor`), `PH_Cam_L1` (`CameraActor`) | `PlayerStart1`, `Plane1`, `Sphere1`, `PointLight`, `PostProcessVolume1` |
-| **`Layer2_Mid`** | `PH_SkyRift_L2` (`StaticMeshActor`), `PH_EarlyExit_L2` (`StaticMeshActor`), `PH_Cam_L2` (`CameraActor`) | `PlayerStart2`, `Plane2`, `Sphere2`, `PointLight2`, `PostProcessVolume2` |
-| **`Layer3_Deep`** | `PH_SkyRift_L3` (`StaticMeshActor`), `PH_EarlyExit_L3` (`StaticMeshActor`) | `PlayerStart3`, `Plane3`, `Sphere3`, `PointLight3`, `PostProcessVolume3` |
+| **`Layer1_Real`** | `PH_TimeMachine` (`StaticMeshActor`), `PH_Cam_L1` (`CameraActor`) | `PlayerStart1` (`Spawn_L1`), `Plane1`, `Sphere1`, `PointLight`, `PostProcessVolume1` |
+| **`Layer2_Mid`** | `PH_SkyRift_L2` (`StaticMeshActor`), `PH_EarlyExit_L2` (`StaticMeshActor`), `PH_Cam_L2` (`CameraActor`) | `PlayerStart2` (`Spawn_L2`), `Plane2`, `Sphere2`, `PointLight2`, `PostProcessVolume2` |
+| **`Layer3_Deep`** | `PH_SkyRift_L3` (`StaticMeshActor`), `PH_EarlyExit_L3` (`StaticMeshActor`) | `PlayerStart3` (`Spawn_L3`), `Plane3`, `Sphere3`, `PointLight3`, `PostProcessVolume3` |
 
 ### Abdii'nin Aktif Görevleri
 
 1. ~~**Faz 1 (Harita & İzolasyon):** `Content/_Game/` klasörleri, tek harita `L_MainPersistent`, global atmosfer temizliği, Outliner klasörleri (`Layer1_Real/Layer2_Mid/Layer3_Deep`), `Spawn_L1/L2/L3`, geçici zeminler, `Unbound=False` `PostProcessVolume`'ler, `Unlit + Two Sided` SkySphere'ler ve yerel ışıklar + `abdii` branch.~~ **(Tamamlandı ✅)**
 2. ~~**Faz 2 (Asset Ayıklama & Aktarım):** `AssetStaging` temizliği, 7 paketin (`SciFi_BioLaboratory`, `LED_Generator`, `Factory_LP`, `Env_SciFi`, `AbsorbtionFX`, `AdvancedPortalsSystemVFX`, `Chaotic_Skies`) `Migrate` + editör içi taşıma + `Fix Up Redirectors` + `Maximum Texture Size = 1024` işlemleri.~~ **(Tamamlandı ✅)**
-3. **Faz 3 (Devam Ediyor — Sahneleme & Devir):** `PH_...` yer tutucuları `L_MainPersistent.umap` içine yerleştirildi ✅; şimdi 3 geniş ortam gözle kurulacak, `Level Sequence` taslakları hazırlanacak, bulmaca detayı netleştirilip `abdii → main` tek PR açılacak.
+3. **Faz 3 (Devam Edecek — Ortam Detayı & Bulmaca):** `PH_...` yer tutucuları `L_MainPersistent.umap` içine yerleştirildi ve PR #1 merge edildi ✅; Rojo mekanik dikey dilimi bitirdikten sonra Abdii 3 geniş ortamı görsel olarak detaylandıracak, `Level Sequence` sahnelemelerini kuracak ve bulmaca detayını netleştirecek.
 
 ### Rojo Geldiğinde Hazır Görev Kuyruğu (Rojo'nun Ajanı İçin Başlangıç Listesi)
 
 > **Not:** Rojo ile sırayla çalışıyoruz; Rojo doğrudan `L_MainPersistent.umap` üzerinden ve yukarıdaki Outliner aktör isimlerine göre devam edebilir.
 
 1. `GI_LoopState` (`bHasDiedOnce`) ve `GM_TimeLoop` (`MasterTimer`): Döngü sırası **`L1 → Patlama → L3 → L2 → L1`**; süreler ve zaman çarpanları **Layer 1 = `20 sn` (`1x` / `PlayRate 1.0`)**, **Layer 2 = `60 sn` (`3x` / `PlayRate 0.333`)**, **Layer 3 = `120 sn` (`6x` / `PlayRate 0.166`)** + erken çıkış kalan süre aktarımı.
-2. `BPI_Interactable` + `BP_PlayerFPS`: **Shift ile koşma**, ekran ortasında **nokta crosshair**, etkileşilebilir objeye bakınca ve **Sol Tık (LMB)** yapınca LineTrace etkileşimi.
-3. `BP_SkyRift`: **512×512 `RenderTarget`**, **`24 FPS` Timer ile güncelleme** (`bCaptureEveryFrame = false` + Timer üzerinden `CaptureScene()`), aynı anda **yalnızca aktif katmanın üst kamerası açık** (`PH_Cam_L1` / `PH_Cam_L2` / `PH_SkyRift_L2` / `PH_SkyRift_L3`), üst katman `Level Sequence` `Play Rate` senkronizasyonu (`1.0 / 0.333 / 0.166`).
+2. `BPI_Interactable` + `BP_PlayerFPS`: Sıfırdan kurmak yerine şablondaki `Content/FirstPerson/Blueprints/BP_FirstPersonCharacter` ve `Content/Input/` (`IMC_Default`, `IMC_MouseLook`, `IA_Move`, `IA_Look`, `IA_Jump`) temeli üzerine kurulur; **Shift ile koşma**, ekran ortasında **nokta crosshair**, etkileşilebilir objeye bakınca ve **Sol Tık (LMB)** yapınca LineTrace etkileşimi.
+3. `BP_SkyRift`: **512×512 `RenderTarget`**, **`24 FPS` Timer ile güncelleme** (`bCaptureEveryFrame = false` + Timer üzerinden `CaptureScene()`), aynı anda **yalnızca aktif katmanın üst kamerası açık**:
+   * **Katman 2'deyken aktif:** `PH_Cam_L1 → PH_SkyRift_L2` (Katman 1'i gösterir)
+   * **Katman 3'teyken aktif:** `PH_Cam_L2 → PH_SkyRift_L3` (Katman 2'yi gösterir)
+   * Üst katman `Level Sequence` `Play Rate` senkronizasyonu (`1.0 / 0.333 / 0.166`).
 4. `BP_EarlyExitTrigger` (`PH_EarlyExit_L2`, `PH_EarlyExit_L3` konumlarında `AdvancedPortalsSystemVFX` ile) ve `BP_TimeMachine` (`PH_TimeMachine` konumunda etkileşimle durdurma / süre bitince patlama ve döngü reseti).
 5. `WBP_HUD`: Ekran ortasında **nokta crosshair**, sağ üstte Çatlak Çerçevesi etrafında **Dairesel "Zaman Tozu" Halkası** ana süre göstergesi, etkileşim ipucu + **Narrator ses & ekran altı altyazı alanı**.
 
@@ -60,8 +63,8 @@
 | :--- | :--- | :--- | :--- |
 | **2026-11-27** | **Abdii** | UE 5.6 `DustInTime` projesi, `.gitignore`, `proje-yöneticisi.bat`, ilk GitHub push (`main`) tamamlandı. | Sıradaki: Abdii `abdii` branch'ine geçip zemin ve tasarımı kilitleyecek. |
 | **2026-11-28** | **Abdii** | Final hikaye (**Zaman Makinesi + Narrator altyazı**), `3 → 2 → 1` mekanik zinciri ve UE 5.6 doğrulamalı 3 katman asset listesi (`0 / 100000 / 200000`) kilitlendi. | Sıradaki: Abdii `AssetStaging`'den `Migrate` + `L_MainPersistent` içinde 3 geniş katman kurulumunu yapacak. |
-| **2026-11-28 (Faz 1-2)** | **Abdii** | `L_MainPersistent` katman iskeleti, 7 paket ayıklanıp `Migrate` + `Fix Up Redirectors` + `Max Texture Size=1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB, 0 log/redirector hatası, >80 MB dosya yok; `abdii` yerel commit `46597f1`). | Sıradaki: Abdii Faz 3 (ortam dizilimi + `PH_...` yer tutucuları + bulmaca netleştirme) bitirip tek PR ile `main`'e alacak; Rojo için `Core/`, `Systems/`, `UI/` boş ve hazır. |
-| **2026-11-28 (PH + Mekanik Kilidi)** | **Abdii** | `L_MainPersistent.umap` içine `PH_TimeMachine`, `PH_Cam_L1/L2`, `PH_SkyRift_L2/L3`, `PH_EarlyExit_L2/L3` yerleştirildi; döngü (`L1 → Patlama → L3 → L2 → L1`), `PlayRate` (`1.0 / 0.333 / 0.166`), `Shift` koşma + nokta crosshair + `Sol Tık (LMB)` etkileşim ve `24 FPS Timer` `BP_SkyRift` kuralları kilitlendi. | Rojo ile sırayla çalışılıyor; PR sonrası Rojo doğrudan `L_MainPersistent.umap` üzerinden devam edebilir. |
+| **2026-11-28 (Faz 1-2)** | **Abdii** | `L_MainPersistent` katman iskeleti, 7 paket ayıklanıp `Migrate` + `Fix Up Redirectors` + `Max Texture Size=1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB, 0 log/redirector hatası, >80 MB dosya yok; `abdii` yerel commit `46597f1`). | Sıradaki: Abdii Faz 3 / `PH_...` yer tutucularını tamamlayacak. |
+| **2026-11-28 (PR #1)** | **Abdii** | `L_MainPersistent.umap` içine `PH_TimeMachine`, `PH_Cam_L1/L2`, `PH_SkyRift_L2/L3`, `PH_EarlyExit_L2/L3` eklendi; döngü (`L1 → Patlama → L3 → L2 → L1`), `PlayRate` (`1.0 / 0.333 / 0.166`), `Shift` + nokta crosshair + `Sol Tık (LMB)` ve `24 FPS Timer` `BP_SkyRift` kuralları kilitlendi; **`PR #1` (`32e89ae`) ile `main`'e merge edildi**. | **Sıradaki (Rojo):** `main`'den `rojo` branch'ini açıp `L_MainPersistent.umap` ve `PH_...` aktörleri üzerinden Faz 4 mekaniklerine başlayabilir. |
 
 ## 1. Proje Özeti ve Kısıtlar
 
@@ -150,6 +153,7 @@
   * **Abdii:** `abdii` (veya `abdii/<görev>`) dalında çalışır → push → GitHub'da `main`'e PR açar.
   * **Rojo:** `rojo` (veya `rojo/<görev>`) dalında çalışır → push → GitHub'da `main`'e PR açar.
   * Yeni açılan bir branch'in ilk push'u terminalden `git push -u origin <branch>` ile bağlandıktan sonra [proje-yöneticisi.bat](file:///c:/zzzzz/Random/KOD/IucSandboxGamejam/proje-yöneticisi.bat) sorunsuz çalışır (`git merge origin/main` + `git push`).
+  * **Büyük Push / Clone İpucu (~1 GB):** Windows Git'te HTTP/2 + büyük `http.postBuffer` kilitlenmesini önlemek için tek seferlik `git config http.version HTTP/1.1` ayarlanması ve büyük `postBuffer` kullanılmaması önerilir.
 * **Abdii** ve **Rojo** sırayla (turn-based PR akışıyla) çalışır; **Rojo doğrudan `L_MainPersistent.umap` üzerinden devam edebilir** (aynı anda aynı `.uasset`/`.umap` dosyası üzerinde çalışılmaz).
 * Mekanik mantığı ayrı Blueprint sınıflarında (`Core/`, `Systems/`) veya `ActorComponent`'lerde tutulur; `L_MainPersistent` içindeki aktörler World Outliner'da `Layer1_Real`, `Layer2_Mid`, `Layer3_Deep` klasörleriyle düzenli ayrılır.
 
@@ -201,8 +205,8 @@ Content/
 
 1. **Faz 0 — Hızlı Kilit (Tamamlandı):** Proje adı (`Dust in Time` / `DustInTime`), UE 5.6 Saf Blueprint kararı, Zaman Makinesi + Narrator hikayesi ve `L1 → Patlama → L3 → L2 → L1` çatısı kilitlendi.
 2. **Faz 1 — Altyapı & Repo + Harita İskeleti (Tamamlandı):** UE 5.6 projesi, GitHub (`KurdoJotaro/DustInTime`), `abdii` branch'i, `L_MainPersistent` ve 3 katman izolasyonu (`0 / 100000 / 200000`, SkySphere, `PostProcessVolume`) kuruldu.
-3. **Faz 2 — Asset Ayıklama & Aktarım (Tamamlandı):** 7 paket temizlenip `Migrate` edildi, `Fix Up Redirectors` ve `Max Texture Size = 1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB).
-4. **Faz 3 — Abdii Ortam Kurulumu + Tek PR (Aktif):**
-   * `Abdii`: `PH_...` yer tutucuları `L_MainPersistent.umap`'e yerleştirildi ✅; 3 geniş ortam gözle kurulacak, `Level Sequence` taslakları hazırlanacak, bulmaca detayı netleştirilip `abdii → main` tek PR açılacak.
-5. **Faz 4 — Rojo Mekanik Dikey Dilim & Tamamlama:**
-   * `Rojo` *(doğrudan `L_MainPersistent.umap` ve `PH_...` üzerinden devam eder)*: `MasterTimer` (`20/60/120 sn`, `PlayRate 1.0 / 0.333 / 0.166`), `L1 → Patlama → L3 → L2 → L1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`512x512` RT + `24 FPS` Timer + aktif kamera kuralı), `Shift` koşma + nokta crosshair + `Sol Tık (LMB)` etkileşim (`BPI_Interactable`), `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı) sistemlerini `rojo` branch'inden PR ile tamamlar.
+3. **Faz 2 — Asset Ayıklama, `PH_...` Yer Tutucuları & PR #1 (Tamamlandı):** 7 paket temizlenip `Migrate` edildi (`Max Texture Size = 1024`), `PH_...` yer tutucuları eklendi ve **`PR #1` (`32e89ae`) ile `main`'e merge edildi**.
+4. **Faz 4 — Rojo Mekanik Dikey Dilim (Şu An Aktif):**
+   * `Rojo` *(güncel `main` üzerinden `rojo` branch'ini açıp doğrudan `L_MainPersistent.umap` ve `PH_...` aktörleriyle devam eder)*: `MasterTimer` (`20/60/120 sn`, `PlayRate 1.0 / 0.333 / 0.166`), `L1 → Patlama → L3 → L2 → L1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`512x512` RT + `24 FPS` Timer + `PH_Cam_L1 → PH_SkyRift_L2`, `PH_Cam_L2 → PH_SkyRift_L3`), şablon `BP_FirstPersonCharacter` temelli `BP_PlayerFPS` (`Shift` koşma + nokta crosshair + `Sol Tık (LMB)` etkileşim / `BPI_Interactable`), `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı) sistemlerini `rojo → main` PR ile tamamlar.
+5. **Faz 3 — Abdii Ortam Kurulumu, Bulmaca & `Level Sequence` (Rojo Sonrası Sıradaki):**
+   * `Abdii`: Rojo mekanikleri `main`'e geldikten sonra 3 geniş ortamı görsel olarak detaylandırır, `Level Sequence` sahnelemelerini kurar, bulmaca adımını ve Narrator repliklerini netleştirip `abdii → main` PR açar.
