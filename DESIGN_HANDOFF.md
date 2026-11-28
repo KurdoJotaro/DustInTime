@@ -7,8 +7,8 @@
 
 ## 0. Canlı Durum ve Devir Panosu (Abdii ↔ Rojo Relay)
 
-* **Mevcut Faz:** **Abdii Faz 1 & Faz 2 + PR #1 (`32e89ae`) Tamamlandı ✅** → **Sıra Rojo'da (Faz 4 Mekanik Dikey Dilim)** *(ve ardından Abdii Faz 3 ortam detaylarına devam edecek)*.
-* **Çalışma Düzeni:** **Rojo ile sırayla çalışıyoruz; PR #1 `main`'e merge edildiği için Rojo doğrudan güncel `main`'den `rojo` branch'ini açıp `L_MainPersistent.umap` üzerinden devam edebilir.**
+* **Mevcut Faz (2026-11-28):** **Rojo Faz 4 — kısmi mekanik dikey dilim.** Checklist 1–4 ve erken çıkış portalı (5.1–5.4) tamamlandı ve PIE testleri başarılı. Sonraki görev: `BP_TimeMachine` (5.5). Faz 4 henüz tamamlanmadı.
+* **Çalışma Düzeni:** Rojo, `main` üzerindeki `93ae789` tabanından açılan `rojo` branch'inde bugünkü mekanik çalışmasını kaydediyor. Bu kısmi ilerleme `rojo → main` PR akışıyla paylaşılacak; merge ve yeni çalışma sırası ayrıca koordine edilecek. Ortak harita ve Config aynı anda iki kişi tarafından düzenlenmemeli.
 * **Git Akışı (Branch + PR):** Doğrudan `main`'e push yapılmaz. **Abdii** (`abdii` / `abdii/<görev>`) ve **Rojo** (`rojo` / `rojo/<görev>`) kendi branch'lerinde çalışır, pushlar ve GitHub üzerinden `main`'e **Pull Request (PR)** açar.
 
 ### Dosya / Klasör Sahipliği Kilidi (Zero-Conflict Contract)
@@ -44,12 +44,30 @@
 2. ~~**Faz 2 (Asset Ayıklama & Aktarım):** `AssetStaging` temizliği, 7 paketin (`SciFi_BioLaboratory`, `LED_Generator`, `Factory_LP`, `Env_SciFi`, `AbsorbtionFX`, `AdvancedPortalsSystemVFX`, `Chaotic_Skies`) `Migrate` + editör içi taşıma + `Fix Up Redirectors` + `Maximum Texture Size = 1024` işlemleri.~~ **(Tamamlandı ✅)**
 3. **Faz 3 (Devam Edecek — Ortam Detayı & Bulmaca):** `PH_...` yer tutucuları `L_MainPersistent.umap` içine yerleştirildi ve PR #1 merge edildi ✅; Rojo mekanik dikey dilimi bitirdikten sonra Abdii 3 geniş ortamı görsel olarak detaylandıracak, `Level Sequence` sahnelemelerini kuracak ve bulmaca detayını netleştirecek.
 
-### Rojo Geldiğinde Hazır Görev Kuyruğu (Rojo'nun Ajanı İçin Başlangıç Listesi)
+### Rojo — Uygulanan Sistemler (2026-11-28)
 
-> **Not:** Rojo ile sırayla çalışıyoruz; Rojo doğrudan `L_MainPersistent.umap` üzerinden ve yukarıdaki Outliner aktör isimlerine göre devam edebilir.
+| Dosya / Sistem | Mevcut durum |
+| :--- | :--- |
+| `Content/_Game/Core/GI_LoopState` | `LoopCount`, `CurrentLayer`, `bIsMachineStabilized`, `bHasSeenIntroExplosion`; `ResetLoopState` ile oturum başlangıcı. |
+| `Content/_Game/Core/GM_TimeLoop` | `TeleportToLayer`, `StartLayer(TargetLayer, BonusTime)`, `UpdateTimer`, `CalculateTransferTime`, `CompleteLayerTransition`, `HandleTimeExpired`, `TriggerExplosion`, `RequestEarlyExit`, `TriggerVictory`. |
+| `Content/_Game/Core/BP_DustCharacter`, `PC_DustPlayer` | First Person şablonundan türetildi. Sprint 450/750 cm/s; 300 cm Visibility Line Trace, 0.05 sn etkileşim Timer'ı; sol tıkta yeniden tarama. |
+| `Content/Input/IA_Sprint`, `IA_Interact`, `IMC_Default` | Left Shift ve Left Mouse Button mapping'leri. |
+| `Content/_Game/Systems/BPI_Interactable` | `Interact(Interactor: Actor)` ve `GetInteractPrompt() → Text`. |
+| `Content/_Game/Systems/BP_EarlyExitTrigger` | Instance Editable `TargetLayer`, `PromptText`; sol tıkla `RequestEarlyExit` çağrısı; Box Collision ve görsel Child Actor ayrımı. Görsel aktörün collision'ı kapatılır. |
+| `Content/_Game/Maps/L_MainPersistent`, `Config/DefaultEngine.ini` | Spawn Actor Tag'leri, L2/L3 erken çıkış yerleşimleri, GM/GI yapılandırması. |
 
-1. `GI_LoopState` (`bHasDiedOnce`) ve `GM_TimeLoop` (`MasterTimer`): Döngü sırası **`L1 → Patlama → L3 → L2 → L1`**; süreler ve zaman çarpanları **Layer 1 = `20 sn` (`1x` / `PlayRate 1.0`)**, **Layer 2 = `60 sn` (`3x` / `PlayRate 0.333`)**, **Layer 3 = `120 sn` (`6x` / `PlayRate 0.166`)** + erken çıkış kalan süre aktarımı.
-2. `BPI_Interactable` + `BP_PlayerFPS`: Sıfırdan kurmak yerine şablondaki `Content/FirstPerson/Blueprints/BP_FirstPersonCharacter` ve `Content/Input/` (`IMC_Default`, `IMC_MouseLook`, `IA_Move`, `IA_Look`, `IA_Jump`) temeli üzerine kurulur; **Shift ile koşma**, ekran ortasında **nokta crosshair**, etkileşilebilir objeye bakınca ve **Sol Tık (LMB)** yapınca LineTrace etkileşimi.
+* **Sayaç:** 20/60/120 sn temel süre; 0.05 sn Timer, `LayerEndTime - GetGameTimeInSeconds()` ile kalan süre. `StartLayer` pozitif bonusu temel süreye ekler. Global Time Dilation kullanılmaz.
+* **Döngü:** L1 süre sonu → geçici patlama mesajı ve 0.8 sn Delay → L3 → L2 → L1. `LoopCount` yalnızca L2 → L1 başarılı geçişinde artar. Başlangıç L1'dir. Erken çıkış yalnızca L3 → L2 veya L2 → L1; bonus oranları sırasıyla 1/2 ve 1/3. Süre sonu geçişlerinde ve patlamada bonus sıfırdır.
+* **Kazanma:** `TriggerVictory`, yalnızca aktif sayaçla ve süre dolmadan L1'de çalışır; GI kazanma bayrağını ayarlar, kalan süreyi saklar ve MasterTimer'ı durdurur. Gerçek zaman makinesi/bulmaca henüz bağlı değildir.
+* **Doğrulama:** PIE'da otomatik döngü, erken/geçersiz geçiş, bonus aktarımı, kazanma, sprint, raycast ve portal etkileşimi testleri başarılı olarak bildirildi. Son yerel log taramasında `Blueprint Runtime Error`, `Accessed None`, `Script Stack`, `LogBlueprint: Error`, `LogLinker: Error` eşleşmesi bulunmadı.
+* **Bekleyen:** `BP_TimeMachine` (`Layer1_Real/Gameplay`), gerçek bulmaca, `BP_SkyRift`, Level Sequence Play Rate entegrasyonu, `WBP_HUD` (crosshair, radial timer, prompt ve altyazı), gerçek patlama efektleri/ses, fiziksel dünya sıfırlama ve final entegrasyon/paketleme. Şimdilik debug mesajları kullanılır; başlangıçtaki 0.2 sn Delay geçici çözümdür.
+
+### Rojo'nun Görev Kuyruğu (Hedef Kapsam)
+
+> **Not:** Bu liste hedef kapsamı gösterir; tamamlanan ve bekleyen maddeler yukarıdaki güncel durum tablosunda ayrılmıştır.
+
+1. `GI_LoopState` (`bHasSeenIntroExplosion`) ve `GM_TimeLoop` (`MasterTimer`): Döngü sırası **`L1 → Patlama → L3 → L2 → L1`**; süreler ve zaman çarpanları **Layer 1 = `20 sn` (`1x` / `PlayRate 1.0`)**, **Layer 2 = `60 sn` (`3x` / `PlayRate 0.333`)**, **Layer 3 = `120 sn` (`6x` / `PlayRate 0.166`)** + erken çıkış kalan süre aktarımı.
+2. `BPI_Interactable` + `BP_DustCharacter`: Sıfırdan kurmak yerine şablondaki `Content/FirstPerson/Blueprints/BP_FirstPersonCharacter` ve `Content/Input/` (`IMC_Default`, `IMC_MouseLook`, `IA_Move`, `IA_Look`, `IA_Jump`) temeli üzerine kurulur; **Shift ile koşma**, ekran ortasında **nokta crosshair**, etkileşilebilir objeye bakınca ve **Sol Tık (LMB)** yapınca LineTrace etkileşimi.
 3. `BP_SkyRift`: **512×512 `RenderTarget`**, **`24 FPS` Timer ile güncelleme** (`bCaptureEveryFrame = false` + Timer üzerinden `CaptureScene()`), aynı anda **yalnızca aktif katmanın üst kamerası açık**:
    * **Katman 2'deyken aktif:** `PH_Cam_L1 → PH_SkyRift_L2` (Katman 1'i gösterir)
    * **Katman 3'teyken aktif:** `PH_Cam_L2 → PH_SkyRift_L3` (Katman 2'yi gösterir)
@@ -65,6 +83,7 @@
 | **2026-11-28** | **Abdii** | Final hikaye (**Zaman Makinesi + Narrator altyazı**), `3 → 2 → 1` mekanik zinciri ve UE 5.6 doğrulamalı 3 katman asset listesi (`0 / 100000 / 200000`) kilitlendi. | Sıradaki: Abdii `AssetStaging`'den `Migrate` + `L_MainPersistent` içinde 3 geniş katman kurulumunu yapacak. |
 | **2026-11-28 (Faz 1-2)** | **Abdii** | `L_MainPersistent` katman iskeleti, 7 paket ayıklanıp `Migrate` + `Fix Up Redirectors` + `Max Texture Size=1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB, 0 log/redirector hatası, >80 MB dosya yok; `abdii` yerel commit `46597f1`). | Sıradaki: Abdii Faz 3 / `PH_...` yer tutucularını tamamlayacak. |
 | **2026-11-28 (PR #1)** | **Abdii** | `L_MainPersistent.umap` içine `PH_TimeMachine`, `PH_Cam_L1/L2`, `PH_SkyRift_L2/L3`, `PH_EarlyExit_L2/L3` eklendi; döngü (`L1 → Patlama → L3 → L2 → L1`), `PlayRate` (`1.0 / 0.333 / 0.166`), `Shift` + nokta crosshair + `Sol Tık (LMB)` ve `24 FPS Timer` `BP_SkyRift` kuralları kilitlendi; **`PR #1` (`32e89ae`) ile `main`'e merge edildi**. | **Sıradaki (Rojo):** `main`'den `rojo` branch'ini açıp `L_MainPersistent.umap` ve `PH_...` aktörleri üzerinden Faz 4 mekaniklerine başlayabilir. |
+| **2026-11-28 (Faz 4 — kısmi)** | **Rojo** | GI/GM, zaman döngüsü, oranlı bonus, kazanma altyapısı, sprint, raycast/Interface ve erken çıkış portalları; PIE testleri başarılı. | Sonraki görev `BP_TimeMachine` (5.5). SkyRift, HUD, Sequence, bulmaca ve dünya reseti bekliyor. Kısmi PR ve çalışma sırası ekipçe koordine edilecek. |
 
 ## 1. Proje Özeti ve Kısıtlar
 
@@ -105,7 +124,7 @@
    * Katman 3'te öğrendiği bilgiyle buradaki **sinyal/gözlem düzeneğini düzeltir** → `PH_SkyRift_L2` (gökyüzündeki dev çatlak ve sağ üst HUD çerçevesi) üzerinden Katman 1'i 3x yavaş çekimde gözlemler ve Zaman Makinesi'nin yüksek hızlı arıza/şalter sırasını veya prosedürünü çözer.
 4. **Katman 1 (Gerçek Dünya — `Layer1_Real` · `20 sn` · `1x` / `PlayRate 1.0`):**
    * Katman 2'de öğrendiği kesin sıra ve prosedürle zaman makinesindeki (`PH_TimeMachine`) fiziksel şalter/röle/kapatma kolunu **Sol Tık (LMB)** ile kullanıp dengesizliği durdurur.
-5. **Erken Yukarı Çıkış (`AdvancedPortalsSystemVFX`):** Önceki döngülerde bir katmanın bilgisini zaten çözmüş olan oyuncu, her alt katmandaki tek yönlü çatlak portalından (`PH_EarlyExit_L3`, `PH_EarlyExit_L2`) erken yukarı çıkar. Harcanmayan gerçek saniyeler üst katmanlara (özellikle Katman 1'deki zaman makinesi süresine) ek süre olarak kalır.
+5. **Erken Yukarı Çıkış (`AdvancedPortalsSystemVFX`):** Önceki döngülerde bir katmanın bilgisini zaten çözmüş olan oyuncu, her alt katmandaki tek yönlü çatlak portalından (`PH_EarlyExit_L3`, `PH_EarlyExit_L2`) erken yukarı çıkar. Harcanmayan süre üst katmanın zaman ölçeğine göre bonus olarak aktarılır: L3 → L2 için kalan sürenin yarısı (`R/2`), L2 → L1 için üçte biri (`R/3`). Bonus hedef katmanın temel süresine eklenir; önceki bonuslar da güncel kalan süreye dahildir. Otomatik süre sonu geçişlerinde ve L1 patlamasında bonus aktarılmaz. Portal yalnızca Sol Tık (LMB) ile kullanılır; temas otomatik geçiş başlatmaz.
 * **Askıdaki Bulmaca Detayı:** `3 → 2 → 1` somut bulmaca mekaniği (pseudo-bilimsel + narrative destekli; gerekirse Blender MCP ile özel pivotlu şalter/jiroskop/boru üretimi) ortamlar gözle kurulduktan sonra kesinleştirilmek üzere şimdilik esnek bırakılmıştır.
 
 ### 2.4. Zaman Matematiği, Süre Göstergesi ve Gökyüzü Çatlağı
@@ -182,14 +201,14 @@ Content/
     ├── Core/
     │   ├── GM_TimeLoop          (MasterTimer: 20/60/120 sn, L1->Patlama->L3->L2->L1 yönetimi)
     │   ├── GI_LoopState         (İlk ölüm bayrağı gibi döngüler arası minimal durum)
-    │   ├── BP_PlayerFPS         (Shift koşma + LineTrace Sol Tık/LMB etkileşim)
-    │   └── BPI_Interactable     (Ortak Etkileşim Interface'i)
+    │   ├── BP_DustCharacter    (Shift koşma + LineTrace Sol Tık/LMB etkileşim)
+    │   └── PC_DustPlayer        (First Person Player Controller alt sınıfı)
     ├── Systems/
     │   ├── BP_SkyRift           (Gökyüzü/Orb Çatlak Penceresi: 512x512 RT + 24 FPS Timer)
     │   ├── BP_EarlyExitTrigger  (AdvancedPortalsSystemVFX + üst katmana erken geçiş)
-    │   └── BP_TimeMachine       (Katman 1 ana hedefi — zaman makinesi)
+    │   └── BPI_Interactable     (Ortak Etkileşim Interface'i)
     ├── Layers/
-    │   ├── Layer1_Real/         (Art: SciFi_BioLaboratory, LED_Generator, M_Sky_L1 + Sequences + Gameplay)
+    │   ├── Layer1_Real/         (Art: SciFi_BioLaboratory, LED_Generator, M_Sky_L1 + Sequences + Gameplay/BP_TimeMachine)
     │   ├── Layer2_Mid/          (Art: Factory_LP + Sequences + Gameplay)
     │   └── Layer3_Deep/         (Art: Env_SciFi + Sequences + Gameplay)
     ├── SharedArt/               (AbsorbtionFX, AdvancedPortalsSystemVFX, Chaotic_Skies)
@@ -206,7 +225,7 @@ Content/
 1. **Faz 0 — Hızlı Kilit (Tamamlandı):** Proje adı (`Dust in Time` / `DustInTime`), UE 5.6 Saf Blueprint kararı, Zaman Makinesi + Narrator hikayesi ve `L1 → Patlama → L3 → L2 → L1` çatısı kilitlendi.
 2. **Faz 1 — Altyapı & Repo + Harita İskeleti (Tamamlandı):** UE 5.6 projesi, GitHub (`KurdoJotaro/DustInTime`), `abdii` branch'i, `L_MainPersistent` ve 3 katman izolasyonu (`0 / 100000 / 200000`, SkySphere, `PostProcessVolume`) kuruldu.
 3. **Faz 2 — Asset Ayıklama, `PH_...` Yer Tutucuları & PR #1 (Tamamlandı):** 7 paket temizlenip `Migrate` edildi (`Max Texture Size = 1024`), `PH_...` yer tutucuları eklendi ve **`PR #1` (`32e89ae`) ile `main`'e merge edildi**.
-4. **Faz 4 — Rojo Mekanik Dikey Dilim (Şu An Aktif):**
-   * `Rojo` *(güncel `main` üzerinden `rojo` branch'ini açıp doğrudan `L_MainPersistent.umap` ve `PH_...` aktörleriyle devam eder)*: `MasterTimer` (`20/60/120 sn`, `PlayRate 1.0 / 0.333 / 0.166`), `L1 → Patlama → L3 → L2 → L1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`512x512` RT + `24 FPS` Timer + `PH_Cam_L1 → PH_SkyRift_L2`, `PH_Cam_L2 → PH_SkyRift_L3`), şablon `BP_FirstPersonCharacter` temelli `BP_PlayerFPS` (`Shift` koşma + nokta crosshair + `Sol Tık (LMB)` etkileşim / `BPI_Interactable`), `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı) sistemlerini `rojo → main` PR ile tamamlar.
+4. **Faz 4 — Rojo Mekanik Dikey Dilim (Kısmen Tamamlandı, Şu An Aktif):**
+   * `Rojo` *(güncel `main` üzerinden `rojo` branch'ini açıp doğrudan `L_MainPersistent.umap` ve `PH_...` aktörleriyle devam eder)*: `MasterTimer` (`20/60/120 sn`, `PlayRate 1.0 / 0.333 / 0.166`), `L1 → Patlama → L3 → L2 → L1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`512x512` RT + `24 FPS` Timer + `PH_Cam_L1 → PH_SkyRift_L2`, `PH_Cam_L2 → PH_SkyRift_L3`), şablon `BP_FirstPersonCharacter` temelli `BP_DustCharacter` (`Shift` koşma + nokta crosshair + `Sol Tık (LMB)` etkileşim / `BPI_Interactable`), `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı) sistemlerini `rojo → main` PR ile tamamlar.
 5. **Faz 3 — Abdii Ortam Kurulumu, Bulmaca & `Level Sequence` (Rojo Sonrası Sıradaki):**
    * `Abdii`: Rojo mekanikleri `main`'e geldikten sonra 3 geniş ortamı görsel olarak detaylandırır, `Level Sequence` sahnelemelerini kurar, bulmaca adımını ve Narrator repliklerini netleştirip `abdii → main` PR açar.
