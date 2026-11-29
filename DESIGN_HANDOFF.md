@@ -1,231 +1,146 @@
-# Dust in Time — Tasarım, Kurulum ve Ortak Devir Panosu
+# Dust in Time — MVP devir panosu
 
-> **Ajan Çalışma Kuralı (UE 5.6 Güvenlik Protokolü — ZORUNLU):**
-> * UE 5.6 için MCP köprüsü kullanılmayacaktır. **Python/MCP ile `.uasset`, `.umap` veya Blueprint enjeksiyonu/oluşturması KESİNLİKLE YASAKTIR** (motor çökmesi riski).
-> * Ajanın görevi; Unreal Editor UI üzerinden adım adım rehberlik etmek, Blueprint node/mimari tasarımı sunmak, dosya çakışmalarını önlemek, Git iş akışını desteklemek ve **bu dosyayı her push öncesi güncel tutmaktır**.
-> * **Ortak İletişim:** Abdii, Rojo ve her iki tarafın ajanları birbirleriyle bu dokümandaki **Canlı Durum ve Devir Panosu** üzerinden haberleşir.
+**Kararlı taban `c878719` (PR #4) · Aktif dal `abdii` · Unreal Engine 5.6**
 
-## 0. Canlı Durum ve Devir Panosu (Abdii ↔ Rojo Relay)
+48 saatlik jam'in önceliği baştan sona oynanabilen, kazanılabilen ve Windows için paketlenebilen birinci şahıs zaman döngüsü oyunu. Oyuncu, üç katmanda bir deneyin izlerini takip ederek L1'deki zaman makinesinin patlamasını önler.
 
-* **Mevcut Faz (2026-11-28):** **Rojo Faz 4 — kısmi mekanik dikey dilim.** Checklist 1–4 ve erken çıkış portalı (5.1–5.4) tamamlandı ve PIE testleri başarılı. Sonraki görev: `BP_TimeMachine` (5.5). Faz 4 henüz tamamlanmadı.
-* **Çalışma Düzeni:** Rojo, `main` üzerindeki `93ae789` tabanından açılan `rojo` branch'inde bugünkü mekanik çalışmasını kaydediyor. Bu kısmi ilerleme `rojo → main` PR akışıyla paylaşılacak; merge ve yeni çalışma sırası ayrıca koordine edilecek. Ortak harita ve Config aynı anda iki kişi tarafından düzenlenmemeli.
-* **Git Akışı (Branch + PR):** Doğrudan `main`'e push yapılmaz. **Abdii** (`abdii` / `abdii/<görev>`) ve **Rojo** (`rojo` / `rojo/<görev>`) kendi branch'lerinde çalışır, pushlar ve GitHub üzerinden `main`'e **Pull Request (PR)** açar.
+Blueprint değişikliklerini kullanıcı Unreal Editor arayüzünden yapar. Python ile Blueprint üretme veya graph, node, pin düzenleme, Unreal MCP köprüsü, özel C++ modülü ve deneysel otomasyon kullanılmaz. Editör otomasyonu açık kullanıcı onayı gerektirir. `.uasset` ve `.umap` dosyaları doğrudan düzenlenmez.
 
-### Dosya / Klasör Sahipliği Kilidi (Zero-Conflict Contract)
+## Kararlı tabanda bulunan sistemler
 
-| Alan / Klasör | Sahibi | Not |
-| :--- | :--- | :--- |
-| `Layers/*/Art/`, `Layers/*/Sequences/`, `SharedArt/`, `Audio/` | **Abdii** | Görsel ortam, ışık, SkySphere/PostProcess, ortak VFX/gökyüzü, ses ve Sequencer sahnelemeleri |
-| `Core/`, `Systems/`, `UI/`, `Layers/*/Gameplay/` | **Rojo** | Timer, katman geçişi, `BP_SkyRift`, etkileşim, Zaman Makinesi (`BP_TimeMachine`), HUD |
-| `Maps/L_MainPersistent`, `Config/*.ini`, `DustInTime.uproject` | **Ortak** | Sırayla (turn-based PR) düzenlenir; sahne içi düzen Outliner klasörleriyle sağlanır |
+| Merge | Teslim edilen kapsam |
+| --- | --- |
+| PR #1 · `32e89ae` | `L_MainPersistent` sahne iskeleti, üç katman, yer tutucular ve yedi aktarılmış asset paketi. |
+| PR #3 · `2a83e38` | `GI_LoopState`, `GM_TimeLoop`, FPS karakteri ve controller, sprint, raycast etkileşimi ve erken çıkış portalları. |
+| PR #4 · `c878719` | `WBP_HUD`, patlama efektleri, `BPI_LoopResettable`, `BP_TimeMachine` ve zafer ekranı. |
 
-### Katman Koordinat ve İsimlendirme Sözleşmesi (Abdii ↔ Rojo Arayüzü)
+PR #4 kapsamı merge kaydı ve mevcut paketlerle doğrulandı. PR #4 sonrası oynanış çalışmasının durumu aşağıdaki kullanıcı testine dayanır.
 
-* **Tek Ana Harita:** `L_MainPersistent` *(Sublevel yok; 3 geniş katman tek harita içinde **1 km (`100.000` birim)** aralıkla ve World Outliner klasörlerinde — `Layer1_Real`, `Layer2_Mid`, `Layer3_Deep` — tutulur).*
-* **Katman Koordinatları, Spawn Etiketleri & Aktarılan Paketler (`Content/_Game/`):**
-  * **Katman 1 (Gerçek Dünya — Bilimsel Tesis):** `(0, 0, 0)` · Spawn etiketi: `Spawn_L1` (`PlayerStart1`) · `Layer1_Real/Art/`: **`SciFi_BioLaboratory`**, **`LED_Generator`**, **`M_Sky_L1`**
-  * **Katman 2 (Orta Katman — Stilize Yankı):** `(0, 100000, 0)` · Spawn etiketi: `Spawn_L2` (`PlayerStart2`) · `Layer2_Mid/Art/`: **`Factory_LP`**
-  * **Katman 3 (En Derin Katman — Soyut Çatlak):** `(0, 200000, 0)` · Spawn etiketi: `Spawn_L3` (`PlayerStart3`) · `Layer3_Deep/Art/`: **`Env_SciFi`** *(The Orb)*
-  * **Ortak Görsel / VFX (`SharedArt/`):** **`AbsorbtionFX`**, **`AdvancedPortalsSystemVFX`**, **`Chaotic_Skies`**
+## MVP oynanış durumu — 29 Kasım 2026
 
-### `L_MainPersistent.umap` İçine Yerleştirilen Aktörler ve Yer Tutucular (`Outliner`: 22 Aktör)
+**Tamamlandı ve kullanıcı tarafından test edildi.** Minimal bulmaca sistemi kuruldu. `L_MainPersistent` içinde L3'e **3 enerji düğümü**, L2'ye **3 vana** ve L1'e **2 güç kesici** yerleştirildi. İlerleme katman geçişlerinde korunuyor. L1 patlaması, L3'e geçmeden önce sayaçları ve bulmaca nesnelerinin tamamlanma durumunu sıfırlıyor.
 
-> **Not:** Yer tutucuların kesin konum ve rotasyonları sahne kurulumuna göre değişebileceği için buraya sabit koordinat yazılmamıştır; Rojo doğrudan `L_MainPersistent.umap` içindeki aşağıdaki aktör isimlerinin transform'unu referans almalıdır. `PlayerStart1`, `PlayerStart2`, `PlayerStart3` aktörlerinin **`Actor Tag`** değerleri sırasıyla `Spawn_L1`, `Spawn_L2`, `Spawn_L3` olarak hedeflenmiştir (ışınlamada Tag veya doğrudan ilgili `PlayerStart` referansı kullanılabilir).
+`BP_TimeMachine` gerçek kazanma koşuluna bağlı. **3+3+2** tamamlandığında geçerli makine etkileşimi zaferi tetikliyor. Başarısız makine etkileşiminde kalan süre **10 saniye veya üzerindeyse 10 saniye** düşülüyor. Kalan süre **10 saniyenin altındaysa** ceza uygulanmıyor.
 
-| Outliner Klasörü | Yer Tutucu Aktör (Tipi) | Katman İskelet Aktörleri |
-| :--- | :--- | :--- |
-| **`Layer1_Real`** | `PH_TimeMachine` (`StaticMeshActor`), `PH_Cam_L1` (`CameraActor`) | `PlayerStart1` (`Spawn_L1`), `Plane1`, `Sphere1`, `PointLight`, `PostProcessVolume1` |
-| **`Layer2_Mid`** | `PH_SkyRift_L2` (`StaticMeshActor`), `PH_EarlyExit_L2` (`StaticMeshActor`), `PH_Cam_L2` (`CameraActor`) | `PlayerStart2` (`Spawn_L2`), `Plane2`, `Sphere2`, `PointLight2`, `PostProcessVolume2` |
-| **`Layer3_Deep`** | `PH_SkyRift_L3` (`StaticMeshActor`), `PH_EarlyExit_L3` (`StaticMeshActor`) | `PlayerStart3` (`Spawn_L3`), `Plane3`, `Sphere3`, `PointLight3`, `PostProcessVolume3` |
+### Korunacak oyun akışı
 
-### Abdii'nin Aktif Görevleri
+- `L1 → Patlama → L3 → L2 → L1`. Temel süreler L1'de **20 sn**, L2'de **60 sn**, L3'te **120 sn**.
+- Sol tık raycast etkileşimi ve Shift sprint korunur. Erken çıkış portalları L3 → L2 ve L2 → L1 yönlerinde çalışır. Bonuslar sırasıyla kalan sürenin **1/2** ve **1/3**'ü, otomatik geçişlerde sıfırdır. Portalı erken kullanmak, eksik bulmacayı tamamlanmış saymaz.
+- Bulmaca ilerlemesi **3 enerji düğümü → 3 vana → 2 kesici → makineyi kullan**. Sayaçlar ve tamamlanma işaretleri L3 → L2 → L1 boyunca taşınır. L1 patladığında, L3'e dönmeden önce sıfırlanır.
+- **SkyRift iptal edildi.** `PH_SkyRift_*` ve `PH_Cam_*` eski tasarımın izleridir. Erken çıkış portalları mevcut MVP kapsamındadır. `rojo_gorev_checklist.html` önceki sprintin tarihsel rehberidir.
 
-1. ~~**Faz 1 (Harita & İzolasyon):** `Content/_Game/` klasörleri, tek harita `L_MainPersistent`, global atmosfer temizliği, Outliner klasörleri (`Layer1_Real/Layer2_Mid/Layer3_Deep`), `Spawn_L1/L2/L3`, geçici zeminler, `Unbound=False` `PostProcessVolume`'ler, `Unlit + Two Sided` SkySphere'ler ve yerel ışıklar + `abdii` branch.~~ **(Tamamlandı ✅)**
-2. ~~**Faz 2 (Asset Ayıklama & Aktarım):** `AssetStaging` temizliği, 7 paketin (`SciFi_BioLaboratory`, `LED_Generator`, `Factory_LP`, `Env_SciFi`, `AbsorbtionFX`, `AdvancedPortalsSystemVFX`, `Chaotic_Skies`) `Migrate` + editör içi taşıma + `Fix Up Redirectors` + `Maximum Texture Size = 1024` işlemleri.~~ **(Tamamlandı ✅)**
-3. **Faz 3 (Devam Edecek — Ortam Detayı & Bulmaca):** `PH_...` yer tutucuları `L_MainPersistent.umap` içine yerleştirildi ve PR #1 merge edildi ✅; Rojo mekanik dikey dilimi bitirdikten sonra Abdii 3 geniş ortamı görsel olarak detaylandıracak, `Level Sequence` sahnelemelerini kuracak ve bulmaca detayını netleştirecek.
+### Tek harita ve paylaşım
 
-### Rojo — Uygulanan Sistemler (2026-11-28)
+| Outliner bölgesi | Referans koordinatı | Spawn etiketi | Mevcut katman içeriği |
+| --- | --- | --- | --- |
+| `Layer1_Real` | `(0, 0, 0)` | `Spawn_L1` | `SciFi_BioLaboratory`, `LED_Generator`, `M_Sky_L1` |
+| `Layer2_Mid` | `(0, 100000, 0)` | `Spawn_L2` | `Factory_LP` |
+| `Layer3_Deep` | `(0, 200000, 0)` | `Spawn_L3` | `Env_SciFi` |
 
-| Dosya / Sistem | Mevcut durum |
-| :--- | :--- |
-| `Content/_Game/Core/GI_LoopState` | `LoopCount`, `CurrentLayer`, `bIsMachineStabilized`, `bHasSeenIntroExplosion`; `ResetLoopState` ile oturum başlangıcı. |
-| `Content/_Game/Core/GM_TimeLoop` | `TeleportToLayer`, `StartLayer(TargetLayer, BonusTime)`, `UpdateTimer`, `CalculateTransferTime`, `CompleteLayerTransition`, `HandleTimeExpired`, `TriggerExplosion`, `RequestEarlyExit`, `TriggerVictory`. |
-| `Content/_Game/Core/BP_DustCharacter`, `PC_DustPlayer` | First Person şablonundan türetildi. Sprint 450/750 cm/s; 300 cm Visibility Line Trace, 0.05 sn etkileşim Timer'ı; sol tıkta yeniden tarama. |
-| `Content/Input/IA_Sprint`, `IA_Interact`, `IMC_Default` | Left Shift ve Left Mouse Button mapping'leri. |
-| `Content/_Game/Systems/BPI_Interactable` | `Interact(Interactor: Actor)` ve `GetInteractPrompt() → Text`. |
-| `Content/_Game/Systems/BP_EarlyExitTrigger` | Instance Editable `TargetLayer`, `PromptText`; sol tıkla `RequestEarlyExit` çağrısı; Box Collision ve görsel Child Actor ayrımı. Görsel aktörün collision'ı kapatılır. |
-| `Content/_Game/Maps/L_MainPersistent`, `Config/DefaultEngine.ini` | Spawn Actor Tag'leri, L2/L3 erken çıkış yerleşimleri, GM/GI yapılandırması. |
+Ortak görseller `SharedArt/AbsorbtionFX`, `SharedArt/AdvancedPortalsSystemVFX` ve `SharedArt/Chaotic_Skies` altında. Katmanlar `L_MainPersistent` içinde kalır. Yerleşimde gerçek PlayerStart ve portal konumları Editor'den kontrol edilir. Lokal ışık ve Post Process sınırları korunur.
 
-* **Sayaç:** 20/60/120 sn temel süre; 0.05 sn Timer, `LayerEndTime - GetGameTimeInSeconds()` ile kalan süre. `StartLayer` pozitif bonusu temel süreye ekler. Global Time Dilation kullanılmaz.
-* **Döngü:** L1 süre sonu → geçici patlama mesajı ve 0.8 sn Delay → L3 → L2 → L1. `LoopCount` yalnızca L2 → L1 başarılı geçişinde artar. Başlangıç L1'dir. Erken çıkış yalnızca L3 → L2 veya L2 → L1; bonus oranları sırasıyla 1/2 ve 1/3. Süre sonu geçişlerinde ve patlamada bonus sıfırdır.
-* **Kazanma:** `TriggerVictory`, yalnızca aktif sayaçla ve süre dolmadan L1'de çalışır; GI kazanma bayrağını ayarlar, kalan süreyi saklar ve MasterTimer'ı durdurur. Gerçek zaman makinesi/bulmaca henüz bağlı değildir.
-* **Doğrulama:** PIE'da otomatik döngü, erken/geçersiz geçiş, bonus aktarımı, kazanma, sprint, raycast ve portal etkileşimi testleri başarılı olarak bildirildi. Son yerel log taramasında `Blueprint Runtime Error`, `Accessed None`, `Script Stack`, `LogBlueprint: Error`, `LogLinker: Error` eşleşmesi bulunmadı.
-* **Bekleyen:** `BP_TimeMachine` (`Layer1_Real/Gameplay`), gerçek bulmaca, `BP_SkyRift`, Level Sequence Play Rate entegrasyonu, `WBP_HUD` (crosshair, radial timer, prompt ve altyazı), gerçek patlama efektleri/ses, fiziksel dünya sıfırlama ve final entegrasyon/paketleme. Şimdilik debug mesajları kullanılır; başlangıçtaki 0.2 sn Delay geçici çözümdür.
+Abdii sahne ve görsel yerleşimini, Rojo çekirdek mekanik ve UI alanını yürütür. Bu MVP turundaki Blueprint değişiklikleri `abdii` üzerinde Editor'de elle uygulandı. Ortak harita, Config ve aynı binary asset üzerinde paralel düzenleme yapılmaz. Takımın normal entegrasyon yolu kişi dalından `main`e PR'dır.
 
-### Rojo'nun Görev Kuyruğu (Hedef Kapsam)
+## MVP iş sırası
 
-> **Not:** Bu liste hedef kapsamı gösterir; tamamlanan ve bekleyen maddeler yukarıdaki güncel durum tablosunda ayrılmıştır.
+1. **Tamamlandı — oynanış ve bulmaca yerleşimi.** 3+3+2 akışı, patlama reseti, zafer ve süre cezası kullanıcı tarafından test edildi.
+2. **Sıradaki — minimal ortam tasarımı.** Üç katmanda mevcut bulmaca nesneleri ve portallar kolayca bulunabilsin. Sahne düzeni etkileşim raycast'ini ve L1'de 20 saniyeye sığan rotayı korusun.
+3. **Bekliyor — Windows paketleme.** Ortam düzenlemesinden sonra PIE'da rotayı yeniden dene. Windows paketi al, exe'yi editör dışında aç ve başlangıçtan zafer ekranına kadar oyna.
 
-1. `GI_LoopState` (`bHasSeenIntroExplosion`) ve `GM_TimeLoop` (`MasterTimer`): Döngü sırası **`L1 → Patlama → L3 → L2 → L1`**; süreler ve zaman çarpanları **Layer 1 = `20 sn` (`1x` / `PlayRate 1.0`)**, **Layer 2 = `60 sn` (`3x` / `PlayRate 0.333`)**, **Layer 3 = `120 sn` (`6x` / `PlayRate 0.166`)** + erken çıkış kalan süre aktarımı.
-2. `BPI_Interactable` + `BP_DustCharacter`: Sıfırdan kurmak yerine şablondaki `Content/FirstPerson/Blueprints/BP_FirstPersonCharacter` ve `Content/Input/` (`IMC_Default`, `IMC_MouseLook`, `IA_Move`, `IA_Look`, `IA_Jump`) temeli üzerine kurulur; **Shift ile koşma**, ekran ortasında **nokta crosshair**, etkileşilebilir objeye bakınca ve **Sol Tık (LMB)** yapınca LineTrace etkileşimi.
-3. `BP_SkyRift`: **512×512 `RenderTarget`**, **`24 FPS` Timer ile güncelleme** (`bCaptureEveryFrame = false` + Timer üzerinden `CaptureScene()`), aynı anda **yalnızca aktif katmanın üst kamerası açık**:
-   * **Katman 2'deyken aktif:** `PH_Cam_L1 → PH_SkyRift_L2` (Katman 1'i gösterir)
-   * **Katman 3'teyken aktif:** `PH_Cam_L2 → PH_SkyRift_L3` (Katman 2'yi gösterir)
-   * Üst katman `Level Sequence` `Play Rate` senkronizasyonu (`1.0 / 0.333 / 0.166`).
-4. `BP_EarlyExitTrigger` (`PH_EarlyExit_L2`, `PH_EarlyExit_L3` konumlarında `AdvancedPortalsSystemVFX` ile) ve `BP_TimeMachine` (`PH_TimeMachine` konumunda etkileşimle durdurma / süre bitince patlama ve döngü reseti).
-5. `WBP_HUD`: Ekran ortasında **nokta crosshair**, sağ üstte Çatlak Çerçevesi etrafında **Dairesel "Zaman Tozu" Halkası** ana süre göstergesi, etkileşim ipucu + **Narrator ses & ekran altı altyazı alanı**.
+Dejavu, DataTable, Sequencer, özel seslendirme ve ana menü bu aşamanın dışında. Ortam sanatı ve deneyim iyileştirmeleri, çalışan paket alındıktan sonra değerlendirilecek.
 
-### Devir Günlüğü (Handoff Log)
+## Arşiv — toplu manuel Blueprint uygulama rehberi
 
-| Tarih | Kim | Tamamlanan İşler | Sıradaki Kişi / Ajan İçin Not |
-| :--- | :--- | :--- | :--- |
-| **2026-11-27** | **Abdii** | UE 5.6 `DustInTime` projesi, `.gitignore`, `proje-yöneticisi.bat`, ilk GitHub push (`main`) tamamlandı. | Sıradaki: Abdii `abdii` branch'ine geçip zemin ve tasarımı kilitleyecek. |
-| **2026-11-28** | **Abdii** | Final hikaye (**Zaman Makinesi + Narrator altyazı**), `3 → 2 → 1` mekanik zinciri ve UE 5.6 doğrulamalı 3 katman asset listesi (`0 / 100000 / 200000`) kilitlendi. | Sıradaki: Abdii `AssetStaging`'den `Migrate` + `L_MainPersistent` içinde 3 geniş katman kurulumunu yapacak. |
-| **2026-11-28 (Faz 1-2)** | **Abdii** | `L_MainPersistent` katman iskeleti, 7 paket ayıklanıp `Migrate` + `Fix Up Redirectors` + `Max Texture Size=1024` tamamlandı (`Content/_Game`: 816 dosya / ~1,04 GB, 0 log/redirector hatası, >80 MB dosya yok; `abdii` yerel commit `46597f1`). | Sıradaki: Abdii Faz 3 / `PH_...` yer tutucularını tamamlayacak. |
-| **2026-11-28 (PR #1)** | **Abdii** | `L_MainPersistent.umap` içine `PH_TimeMachine`, `PH_Cam_L1/L2`, `PH_SkyRift_L2/L3`, `PH_EarlyExit_L2/L3` eklendi; döngü (`L1 → Patlama → L3 → L2 → L1`), `PlayRate` (`1.0 / 0.333 / 0.166`), `Shift` + nokta crosshair + `Sol Tık (LMB)` ve `24 FPS Timer` `BP_SkyRift` kuralları kilitlendi; **`PR #1` (`32e89ae`) ile `main`'e merge edildi**. | **Sıradaki (Rojo):** `main`'den `rojo` branch'ini açıp `L_MainPersistent.umap` ve `PH_...` aktörleri üzerinden Faz 4 mekaniklerine başlayabilir. |
-| **2026-11-28 (Faz 4 — kısmi)** | **Rojo** | GI/GM, zaman döngüsü, oranlı bonus, kazanma altyapısı, sprint, raycast/Interface ve erken çıkış portalları; PIE testleri başarılı. | Sonraki görev `BP_TimeMachine` (5.5). SkyRift, HUD, Sequence, bulmaca ve dünya reseti bekliyor. Kısmi PR ve çalışma sırası ekipçe koordine edilecek. |
+Bu bölüm, tamamlanan bulmaca sistemi için hazırlanan ilk kurulum tarifini referans olarak saklar. Güncel davranış, süre cezası ve iş sırası için yukarıdaki MVP durumunu esas al.
 
-## 1. Proje Özeti ve Kısıtlar
+### 1. GM_TimeLoop — sayaçlar ve kabul kapısı
 
-* **Oyun Adı:** **Dust in Time** *(Teknik / Repo / `.uproject` Adı: `DustInTime`)*
-* **Tema:** "Zaman Kısıtlı"
-* **Motor & Altyapı:** Unreal Engine **5.6** · **Saf Blueprint** · **First Person Template** *(ek MCP/Python eklentisi kullanılmayacak)*
-* **Toplam Süre:** 48 saat *(kapsam acımasızca dar tutulmalı)*
-* **Ekip:** 2 kişi (**Abdii** ve **Rojo**)
-* **Sürüm Kontrolü:** GitHub (proje kökündeki [proje-yöneticisi.bat](file:///c:/zzzzz/Random/KOD/IucSandboxGamejam/proje-yöneticisi.bat) ve [.gitignore](file:///c:/zzzzz/Random/KOD/IucSandboxGamejam/.gitignore) ile)
+My Blueprint → Variables altında `L3_NodesDone`, `L2_ValvesDone`, `L1_BreakersDone` değişkenlerini **Integer**, varsayılan **0** olarak ekle. Bunları instance editable yapma.
 
-## 2. Kesinleşmiş Tasarım ve Hikaye (Locked Decisions)
+My Blueprint → Functions altında `TryCompletePuzzleNode` ekle. **Pure kapalı**. Girdi `NodeLayer: Integer`, çıktı `Success: Boolean`.
 
-### 2.1. Hikaye, Ton ve Narrator Sunumu
+1. Function Entry'den bir `Branch`e git. Condition girişine boolean `AND` ile şu koşulları bağla:
+   - Mevcut `bIsTransitioning` **False**.
+   - Mevcut `bIsMachineStabilized` **False**.
+   - Mevcut aktif geri sayım kontrolü **True**. `TriggerVictory` bu kontrolü `MasterTimer` handle'ıyla yapıyorsa aynı `Is Timer Active by Handle` kontrolünü kullan.
+   - `LayerEndTime - Get Game Time in Seconds > 0`. `UpdateTimer`ın kullandığı zaman kaynağını eşleştir. Tıklama ile timer tick'i arasındaki aralıkta süresi bitmiş bir etkileşimi kabul etmemek için kalan süreyi o anda hesapla.
+   - `NodeLayer == CurrentLayer`. `CurrentLayer` ve kazanma bayrağını mevcut GI veya GM getter'ından al. Mevcut GI erişimi cast gerektiriyorsa `Cast Failed` yolundan `Success=False` dön.
+2. False çıkışı → `Return Node` (`Success=False`). True çıkışı → `Switch on Int` (`Selection=NodeLayer`, pinler **1, 2, 3**). Default → False.
+3. Her pin aşağıdaki koşulu bir `Branch`te kontrol etsin. True yolunda yalnız ilgili Integer sayacı `Get → + 1 → Set` ile artır ve **Set exec çıkışından** `Success=True` dön. False yolunda `Success=False` dön.
 
-* **Bilimsel Tesis & Zaman Makinesi:** İki bilim insanı (oyuncu ve ortağı/eşi/sevdiği) bir bilimsel tesiste **zaman makinesi** geliştirirken (hafif esprili, samimi "çılgın bilim insanları" tonu + gerçek gerilim) deneyde bir **dengesizlik** başlar ve makine kritik patlama sürecine girer.
-* **Narrator (Ses + Altyazı):** Ortağımız/sevdiğimiz kişi telsiz ve uzay-zaman çatlağı üzerinden tüm oyun boyunca **Narrator** olarak ses + ekran altı altyazıyla bize rehberlik eder.
-* **Olasılık Çatlağı Mantığı ("Dust in Time"):** İlk patlama seni görünüşte rastgele, ama aslında üst katmandaki sorunu çözmeni sağlayacak izlere ve düzeltmelere en yakın katmanlara (olasılık yankılarına) savurur:
-  > *"Çatlak seni rastgele savurmadı… zaman kırıldığında, bu patlamayı durdurabilecek izlere en yakın katmanlara çekildin."*
+| Switch pini | Kabul koşulu | Artırılan sayaç |
+| --- | --- | --- |
+| 3 | `L3_NodesDone < 3` | `L3_NodesDone` |
+| 2 | `L3_NodesDone == 3 AND L2_ValvesDone < 3` | `L2_ValvesDone` |
+| 1 | `L3_NodesDone == 3 AND L2_ValvesDone == 3 AND L1_BreakersDone < 2` | `L1_BreakersDone` |
 
-### 2.2. Tür, Kamera, Kontroller ve Rig Kısıtı
-
-* **Kamera:** First-Person (**FPS**), 3D.
-* **Hareket & Etkileşim Kontrolleri (Kesin):**
-  * **Koşma:** **`Shift`** tuşu ile koşma.
-  * **Nişangah:** Ekran ortasında sade **nokta crosshair**.
-  * **Etkileşim:** Etkileşilebilir bir objenin üzerine gelip/bakıp **Sol Tık (LMB)** yapıldığında etkileşim tetiklenir.
-* **Rig/Animasyon Kısıtı:** 48 saatlik kapsamda zaman kaybı ve kalite riski yaratmamak için sahnede rig'li/animasyonlu 3D insan karakter veya rig'li robot kol kullanılmaz.
-* **Rig'siz Gerçekçi Mekanik:** Zaman makinesi üzerindeki hareketli kalkanlar/pistonlar + `LED_Generator` ışıkları + Niagara kıvılcımları tamamen `Static Mesh` transformu ve `Level Sequence` (`Play Rate`) ile canlandırılır.
-* **Katman Bazlı Sanat Stili:** 3 katman, gerçekçiden (`Sci-Fi Bio Laboratory`) → stilize/low-poly'ye (`Modular Low Poly Factory`) → soyut zaman çekirdeğine (`The Orb`) doğru uzaklaşan 3 farklı geniş alandan oluşur.
-
-### 2.3. Çekirdek Oyun Akışı & `L1 → Patlama → L3 → L2 → L1` Döngüsü
-
-* **Kesin Döngü Sırası:** **`L1 → Patlama → L3 → L2 → L1`**
-1. **Açılış (Sadece İlk Tur):** Oyuncu Katman 1'de (`Layer1_Real`) başlar; zaman makinesi yüksek hızda arıza verip patlar, çatlak açılır ve bilinç **Katman 3'e** fırlatılır.
-2. **Katman 3 (En Derin Katman — `Layer3_Deep` · `120 sn` · `6x` / `PlayRate 0.166`):**
-   * Zaman neredeyse durmuştur. Narrator'ın açıklaması + ortamdaki temel kural + `PH_SkyRift_L3` (`The Orb` yüzeyindeki dev çatlak penceresi) üzerinden Katman 2'nin yavaş çekim gözlemiyle **Katman 2'de neyi düzeltmesi gerektiğini** öğrenir *(yavaş çekim olay yakalama şart değil, görsel ve mekanik olarak destekleyici katman olarak kullanılır)*.
-3. **Katman 2 (Orta Katman — `Layer2_Mid` · `60 sn` · `3x` / `PlayRate 0.333`):**
-   * Katman 3'te öğrendiği bilgiyle buradaki **sinyal/gözlem düzeneğini düzeltir** → `PH_SkyRift_L2` (gökyüzündeki dev çatlak ve sağ üst HUD çerçevesi) üzerinden Katman 1'i 3x yavaş çekimde gözlemler ve Zaman Makinesi'nin yüksek hızlı arıza/şalter sırasını veya prosedürünü çözer.
-4. **Katman 1 (Gerçek Dünya — `Layer1_Real` · `20 sn` · `1x` / `PlayRate 1.0`):**
-   * Katman 2'de öğrendiği kesin sıra ve prosedürle zaman makinesindeki (`PH_TimeMachine`) fiziksel şalter/röle/kapatma kolunu **Sol Tık (LMB)** ile kullanıp dengesizliği durdurur.
-5. **Erken Yukarı Çıkış (`AdvancedPortalsSystemVFX`):** Önceki döngülerde bir katmanın bilgisini zaten çözmüş olan oyuncu, her alt katmandaki tek yönlü çatlak portalından (`PH_EarlyExit_L3`, `PH_EarlyExit_L2`) erken yukarı çıkar. Harcanmayan süre üst katmanın zaman ölçeğine göre bonus olarak aktarılır: L3 → L2 için kalan sürenin yarısı (`R/2`), L2 → L1 için üçte biri (`R/3`). Bonus hedef katmanın temel süresine eklenir; önceki bonuslar da güncel kalan süreye dahildir. Otomatik süre sonu geçişlerinde ve L1 patlamasında bonus aktarılmaz. Portal yalnızca Sol Tık (LMB) ile kullanılır; temas otomatik geçiş başlatmaz.
-* **Askıdaki Bulmaca Detayı:** `3 → 2 → 1` somut bulmaca mekaniği (pseudo-bilimsel + narrative destekli; gerekirse Blender MCP ile özel pivotlu şalter/jiroskop/boru üretimi) ortamlar gözle kurulduktan sonra kesinleştirilmek üzere şimdilik esnek bırakılmıştır.
-
-### 2.4. Zaman Matematiği, Süre Göstergesi ve Gökyüzü Çatlağı
-
-* **Ortak Akan Sayaç & Varsayılan Çarpanlar:** Tüm katmanlar Katman 1'deki zaman makinesinin tek bir merkezi geri sayımını paylaşır:
-  * **Layer 1 (`Layer1_Real`):** **20 sn** (`1x` / **`PlayRate 1.0`**)
-  * **Layer 2 (`Layer2_Mid`):** **60 sn** (`3x` yavaş / **`PlayRate 0.333`**)
-  * **Layer 3 (`Layer3_Deep`):** **120 sn** (`6x` yavaş / **`PlayRate 0.166`**)
-* **Ana Süre Göstergesi — Dairesel "Zaman Tozu" Halkası (`WBP_HUD`):** Klasik dijital sayaç yerine ekranın sağ üstündeki çatlak çerçevesinin etrafında eriyip kapanan bir **Dairesel "Zaman Tozu" Halkası** (Radial Progress Bar) ana süre göstergesi olarak kullanılır.
-* **İşitsel Zaman Hızı (Ek Destek):** Ana gösterge olmamakla birlikte, katman hızına göre temposu değişen **Saat Tik-Tak / Kalp Atışı** (`1x / 3x / 6x`) atmosferik destek olarak eklenir.
-* **Tam Sıfırlanma + Bilgi Taşıma:** Süre dolup patlama gerçekleştiğinde dünya tamamen başa sarar; ilerleme **oyuncunun öğrendiği bilgiyle** (*Outer Wilds / Twelve Minutes* mantığı) taşınır.
-* **Üst Katman Çatlağı (`BP_SkyRift` + `Level Sequence` `Play Rate`):** `Global Time Dilation` kullanılmaz. Alt katmanların gökyüzünde / `The Orb` yüzeyinde dev bir çatlak penceresi (**`512x512 RenderTarget`**, **`24 FPS` Timer ile güncelleme**, aynı anda **yalnızca aktif katmanın üst kamerası açık**) üst katmanı gösterir. Üst katmandaki otomatik olay `Level Sequence`'in `Play Rate` değeri (`0.333` / `0.166`) yavaşlatılarak izlenir *(yavaş çekimde ipucu yakalama zorunlu darboğaz değil, güçlü opsiyonel/destekleyici katmandır)*.
-
-## 3. Doğrulanmış UE 5.6 Asset & Geniş Alan Kuralları
-
-### 3.1. Asset Güvenlik Notları (Doğrulanmış ve Aktarılmış Paketler)
-
-* **Katman 1 — `SciFi_BioLaboratory` + `LED_Generator` + `M_Sky_L1` (`Layer1_Real/Art/`, ~357 MB):**
-  * Bitkiler/kutular/`SkeletalMesh` ve `LED_Generator/Substance` ayıklandı; dokular `Maximum Texture Size = 1024` yapıldı *(diskteki kaynak boyutu ~357 MB, VRAM/build 1K)*.
-* **Katman 2 — `Factory_LP` (`Layer2_Mid/Art/`, ~1,97 MB):**
-  * `Modular Low Poly Factory [Desktop & Mobile]` — 69 mesh, 2 materyal, 2× 1024px doku; ultra hafif geniş alan.
-* **Katman 3 — `Env_SciFi` (`Layer3_Deep/Art/`, ~381 MB):**
-  * `SciFi Dark Fantasy Environment — 'The Orb'` — `Characters` (`Murdock`) ve ekstra `.umap` haritaları ayıklandı; dokular `1024` yapıldı.
-* **Ortak Görsel / VFX (`SharedArt/`, ~322 MB):**
-  * **`AbsorbtionFX`** (119,55 MB), **`AdvancedPortalsSystemVFX`** (94,65 MB — Erken Çıkış portalları & çatlak çerçevesi), **`Chaotic_Skies`** (107,38 MB — terrain/heightmap/haritalar ayıklandı, yalnızca gökyüzü materyal/dokuları alındı).
-* **Harici Tutulanlar (Sızıntı Yok):** Ekstra `.umap` haritaları, `Env_SciFi/Characters` (`Murdock`), `Realistic Lab` (`Lab` 4K şişkinliği), BioLab bitkileri/kutuları/`SkeletalMesh`, `LED_Generator/Substance`, `Chaotic_Skies` terrain/heightmap, `6 Axis Industrial Robot Arm`, `Display Terminal`, `Flying Fantasy Town`, `Warehouse Environment`.
-
-### 3.2. Geniş Alan Kurulum Kuralları (Tek Level İçinde 3 Biyom)
-
-* **Mesafe:** 3 katman birbirini ufukta görmesin diye `100.000` birim (1 km) aralıklarla yerleştirilir (`(0,0,0)`, `(0,100000,0)`, `(0,200000,0)`).
-* **Gökyüzü & Işık Çakışmasını Önleme:** Global `SkyAtmosphere`/`SkyLight` yerine her katmanda kendi **SkySphere kubbesi** (içe bakan küre + katmana özel materyal) ve kendi **Lighting Channel**'ı (`Channel 0 / 1 / 2`) veya bölgesel ışıklar kullanılır.
-* **Post-Process:** Her katman kendi **`PostProcessVolume` (`Infinite Extent (Unbound)` KAPALI)** alanına sahiptir.
-* **Oynanabilir Odak:** Görsel olarak geniş, yürünebilir alan korkuluk/duvar/`BlockingVolume` ile kompakt tutulur (özellikle Katman 1'de `BP_TimeMachine` ve etkileşimlere 3–5 saniyede ulaşılabilmeli).
-
-## 4. Ekip Görev Dağılımı ve Git İş Akışı
-
-| Rol | Sorumlu Üye | Sorumluluk Alanları |
-| :--- | :--- | :--- |
-| **Tasarım, Sanat & Ses** | **Abdii** | Fikir ve genel yapı, 3 geniş alanın kurulumu, asset `Migrate` yönetimi, görsel/ışık/SkySphere düzeni, `Level Sequence` sahnelemeleri, ses/telsiz/narrator metinleri. |
-| **Mekanik & Altyapı** | **Rojo** | Merkezi zamanlayıcı (`MasterTimer`), katman geçiş sistemi (`3 → 2 → 1` + erken çıkış), `Level Sequence` `Play Rate` senkronizasyonu, `BP_SkyRift` (`SceneCapture2D`) sistemi, etkileşim mekanikleri, `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı), paketleme. |
-
-### Git Branch + PR ve Çakışmasız Çalışma Kuralları
-
-* **Branch + PR Akışı (Zorunlu):** Doğrudan `main` dalına push yapılmaz.
-  * **Abdii:** `abdii` (veya `abdii/<görev>`) dalında çalışır → push → GitHub'da `main`'e PR açar.
-  * **Rojo:** `rojo` (veya `rojo/<görev>`) dalında çalışır → push → GitHub'da `main`'e PR açar.
-  * Yeni açılan bir branch'in ilk push'u terminalden `git push -u origin <branch>` ile bağlandıktan sonra [proje-yöneticisi.bat](file:///c:/zzzzz/Random/KOD/IucSandboxGamejam/proje-yöneticisi.bat) sorunsuz çalışır (`git merge origin/main` + `git push`).
-  * **Büyük Push / Clone İpucu (~1 GB):** Windows Git'te HTTP/2 + büyük `http.postBuffer` kilitlenmesini önlemek için tek seferlik `git config http.version HTTP/1.1` ayarlanması ve büyük `postBuffer` kullanılmaması önerilir.
-* **Abdii** ve **Rojo** sırayla (turn-based PR akışıyla) çalışır; **Rojo doğrudan `L_MainPersistent.umap` üzerinden devam edebilir** (aynı anda aynı `.uasset`/`.umap` dosyası üzerinde çalışılmaz).
-* Mekanik mantığı ayrı Blueprint sınıflarında (`Core/`, `Systems/`) veya `ActorComponent`'lerde tutulur; `L_MainPersistent` içindeki aktörler World Outliner'da `Layer1_Real`, `Layer2_Mid`, `Layer3_Deep` klasörleriyle düzenli ayrılır.
-
-## 5. Kurulum ve Teknik Kısıtlar
-
-### 5.1. Repo ve Proje Başlangıç Kurulumu
-
-1. **Unreal Engine 5.6 Projesi:** `DustInTime` adıyla UE 5.6 **First Person (Blueprint)** projesi açılır (Starter Content ve Raytracing kapalı).
-2. **`.gitignore`:** `Saved/`, `Intermediate/`, `DerivedDataCache/`, `Binaries/`, `Build/`, `.vs/`, `*.sln`, `ue_path.local.txt` hariç tutulur.
-3. **`proje-yöneticisi.bat`:** Orijinal menü yapısı korunmuştur; yalnızca `UE_5.6` ve `DustInTime.uproject` için uyarlanmıştır (`-EnableRemoteExecution` kaldırılmıştır).
-
-### 5.2. GitHub Boyut ve Performans Kısıtları
-
-* **GitHub 100 MB Dosya Limiti & `Migrate` Kuralı:** Paketler asla doğrudan `DustInTime`'a eklenmez. Geçici boş `AssetStaging` projesinden **Asset Actions → Migrate** ile yalnızca kullanılan mesh/materyaller alınır, 4K dokular `Max Texture Size: 1024` yapılır.
-* **Gökyüzü Çatlağı Performansı (`SceneCapture2D`):**
-  * `RenderTarget` çözünürlüğü **512x512** tutulmalı.
-  * `bCaptureEveryFrame = false` yapılır; güncelleme **24 FPS Timer** (`CaptureScene()`) ile çalıştırılır.
-  * Aynı anda **yalnızca aktif katmanın üst kamerası açık** tutulur (kullanılmayan katman kameralarının Timer'ı durdurulur).
-  * Çatlak materyali `Unlit` + kenar maskesi/parazit efekti ile stilize edilmeli (hem `BP_SkyRift` hem sağ üst HUD çerçevesi aynı `RenderTarget`'ı sıfır ek maliyetle paylaşabilir).
-
-### 5.3. Hedef Unreal Engine 5.6 Proje İskeleti
+`CanStabilizeMachine` adında **Pure** bir fonksiyon ekle. Tek çıkış `CanStabilize: Boolean`. Return pinine üç `Equal (Integer)` karşılaştırmasını AND ile bağla:
 
 ```text
-Content/
-└── _Game/
-    ├── Core/
-    │   ├── GM_TimeLoop          (MasterTimer: 20/60/120 sn, L1->Patlama->L3->L2->L1 yönetimi)
-    │   ├── GI_LoopState         (İlk ölüm bayrağı gibi döngüler arası minimal durum)
-    │   ├── BP_DustCharacter    (Shift koşma + LineTrace Sol Tık/LMB etkileşim)
-    │   └── PC_DustPlayer        (First Person Player Controller alt sınıfı)
-    ├── Systems/
-    │   ├── BP_SkyRift           (Gökyüzü/Orb Çatlak Penceresi: 512x512 RT + 24 FPS Timer)
-    │   ├── BP_EarlyExitTrigger  (AdvancedPortalsSystemVFX + üst katmana erken geçiş)
-    │   └── BPI_Interactable     (Ortak Etkileşim Interface'i)
-    ├── Layers/
-    │   ├── Layer1_Real/         (Art: SciFi_BioLaboratory, LED_Generator, M_Sky_L1 + Sequences + Gameplay/BP_TimeMachine)
-    │   ├── Layer2_Mid/          (Art: Factory_LP + Sequences + Gameplay)
-    │   └── Layer3_Deep/         (Art: Env_SciFi + Sequences + Gameplay)
-    ├── SharedArt/               (AbsorbtionFX, AdvancedPortalsSystemVFX, Chaotic_Skies)
-    ├── Maps/
-    │   └── L_MainPersistent     (3 geniş katmanı 0 / 100000 / 200000 ve PH_... aktörleriyle tutan tek ana harita)
-    ├── UI/
-    │   └── WBP_HUD              (Nokta crosshair, sağ üst Çatlak Çerçevesi + Dairesel Zaman Tozu Halkası, etkileşim ipucu, Narrator altyazı)
-    └── Audio/
-        └── (Katman bazlı ambiyans, Tik-Tak / kalp atışı, alarm, geçiş SFX, Narrator telsiz sesleri)
+L3_NodesDone == 3 AND L2_ValvesDone == 3 AND L1_BreakersDone == 2
 ```
 
-## 6. Fazlar ve Yol Haritası
+Bu fonksiyon bulmaca durumunu okur. Makinenin tıklanabildiği zaman ve katman aşağıdaki etkileşim kapısında kontrol edilir.
 
-1. **Faz 0 — Hızlı Kilit (Tamamlandı):** Proje adı (`Dust in Time` / `DustInTime`), UE 5.6 Saf Blueprint kararı, Zaman Makinesi + Narrator hikayesi ve `L1 → Patlama → L3 → L2 → L1` çatısı kilitlendi.
-2. **Faz 1 — Altyapı & Repo + Harita İskeleti (Tamamlandı):** UE 5.6 projesi, GitHub (`KurdoJotaro/DustInTime`), `abdii` branch'i, `L_MainPersistent` ve 3 katman izolasyonu (`0 / 100000 / 200000`, SkySphere, `PostProcessVolume`) kuruldu.
-3. **Faz 2 — Asset Ayıklama, `PH_...` Yer Tutucuları & PR #1 (Tamamlandı):** 7 paket temizlenip `Migrate` edildi (`Max Texture Size = 1024`), `PH_...` yer tutucuları eklendi ve **`PR #1` (`32e89ae`) ile `main`'e merge edildi**.
-4. **Faz 4 — Rojo Mekanik Dikey Dilim (Kısmen Tamamlandı, Şu An Aktif):**
-   * `Rojo` *(güncel `main` üzerinden `rojo` branch'ini açıp doğrudan `L_MainPersistent.umap` ve `PH_...` aktörleriyle devam eder)*: `MasterTimer` (`20/60/120 sn`, `PlayRate 1.0 / 0.333 / 0.166`), `L1 → Patlama → L3 → L2 → L1` geçişi + `BP_EarlyExitTrigger`, `BP_SkyRift` (`512x512` RT + `24 FPS` Timer + `PH_Cam_L1 → PH_SkyRift_L2`, `PH_Cam_L2 → PH_SkyRift_L3`), şablon `BP_FirstPersonCharacter` temelli `BP_DustCharacter` (`Shift` koşma + nokta crosshair + `Sol Tık (LMB)` etkileşim / `BPI_Interactable`), `BP_TimeMachine` ve `WBP_HUD` (Dairesel Zaman Tozu Halkası + altyazı) sistemlerini `rojo → main` PR ile tamamlar.
-5. **Faz 3 — Abdii Ortam Kurulumu, Bulmaca & `Level Sequence` (Rojo Sonrası Sıradaki):**
-   * `Abdii`: Rojo mekanikleri `main`'e geldikten sonra 3 geniş ortamı görsel olarak detaylandırır, `Level Sequence` sahnelemelerini kurar, bulmaca adımını ve Narrator repliklerini netleştirip `abdii → main` PR açar.
+### 2. BP_PuzzleNode — ortak etkileşimli aktör
+
+`Content/_Game/Systems` altında **Actor Blueprint** oluştur. Class Settings → Implemented Interfaces kısmına mevcut `BPI_Interactable` ve `BPI_LoopResettable` ekle. Compile sonrası interface üyelerini My Blueprint → Interfaces bölümünden aç.
+
+| Ad | Tip | Ayar |
+| --- | --- | --- |
+| `NodeLayer` | Integer | Instance Editable. Haritada 3, 2 veya 1 ver. |
+| `bCompleted` | Boolean | Varsayılan False. Bu aktörün tamamlanma durumu. |
+| `PromptText` | Text | Instance Editable. Hedefe göre kısa eylem metni. |
+| `StaticMesh` | Static Mesh Component | Görünür mesh. Etkileşim trace'i için Visibility kanalını Block yap. |
+| `CompletedMarker` | Text Render Component | Örneğin yeşil `TAMAM` metni. Oyunda başlangıçta gizli, collision kapalı. |
+
+Mesh'in kullanılabilir collision'ı yoksa küçük bir Box Collision ekle ve yalnız bu kutunun Visibility raycast'ini karşılamasını sağla. Oyuncu hareketini engellemek gerekmiyorsa Pawn yanıtını Ignore bırak. PIE'da crosshair'in hedefi yakaladığını kontrol et.
+
+- **`Interact(Interactor: Actor)`:** `Branch(bCompleted)`. True yolunu bitir. False → `Get Game Mode` Return Value → `Cast To GM_TimeLoop` Object girişi. Cast başarı exec → `TryCompletePuzzleNode` (Target = cast çıktısı, `NodeLayer` = instance değişkeni) → `Branch(Success)`. True → `Set bCompleted=True` → `CompletedMarker: Set Hidden in Game(False)`. False ve Cast Failed yollarını bitir. Böylece aynı aktörün tekrar tıklanması GM sayacını artırmaz.
+- **`GetInteractPrompt`:** `Select Text` ile `bCompleted` true iken `Tamamlandı`, false iken instance `PromptText` döndür. HUD mevcut interface üzerinden metni alır.
+- **`Event ResetForNewLoop`:** `Set bCompleted=False` → `CompletedMarker: Set Hidden in Game(True)`. Aktör ve mesh kalır, etkileşim tekrar açılır.
+
+### 3. GM_TimeLoop — reseti patlama yoluna taşı
+
+1. `ResetWorldState` içinde, mevcut `ResetForNewLoop` interface dağıtımından **önce** üç Integer'ı sırasıyla **0** yap. Mevcut aktör listesinin sahnedeki `BPI_LoopResettable` uygulayıcılarını kapsadığını doğrula. Liste sabitse yeni düğümleri dahil et. Mevcut dağıtım yolunu bir kez çalıştır.
+2. `CompleteLayerTransition` içindeki **`ResetWorldState` çağrısını** çıkar. Çağrının exec öncesini ve sonrasını aynı dalda yeniden bağla. `LoopCount`, teleport, sayaç başlatma ve bonus bağlantılarını koru.
+3. `TriggerExplosion` içinde, mevcut patlama efektleri ve gecikme zincirinde **L3 geçişini başlatan exec yolunu** takip et. Geçiş kilidi devredeyken, L3 teleport/geçiş çağrısından hemen önce `ResetWorldState` ekle. Reset ilk patlamada ve sonraki her L1 patlamasında bir kez çalışmalı. L3 başlangıcındaki bonus **0** kalmalı.
+
+### 4. BP_TimeMachine — gerçek kazanma
+
+`BP_TimeMachine` içindeki mevcut `Interact` implementasyonunu aç ve `TriggerVictory`ye giden exec yolunu bul. GM referansını mevcut cast'ten al. Geçerli GM/GI, **L1**, **geçiş yok**, **henüz kazanılmadı**, **geri sayım aktif** ve **anlık kalan süre > 0** şartlarını, GM tarafındaki mevcut `TriggerVictory` kontrolleriyle eşleştir. Bu kontroller zaten `TriggerVictory` içinde eksiksizse orada koru. Eksikse, state'in sahibi olan GM'de bu kontrolleri tamamla.
+
+Mevcut çağrıdan önce `Branch(CanStabilizeMachine())` ekle. True exec → mevcut `TriggerVictory` (Target = GM referansı). False exec → mevcut HUD geri bildirim yolu varsa kısa **“3 düğüm, 3 vana ve 2 kesiciyi tamamla”** mesajı ver veya makinenin mevcut `GetInteractPrompt` çıktısında aynı hedefi göster. Zafer yolunda var olan timer durdurma, durum bayrağı ve zafer ekranını `TriggerVictory` yönetir.
+
+GM ve makinede `Find References` ile `TriggerVictory` çağrılarını kontrol et. Oyuncunun erişebildiği debug zafer yolu varsa aynı bulmaca kapısından geçir veya MVP'de devre dışı bırak.
+
+### 5. Haritaya yerleştir, test et ve paketle
+
+`L_MainPersistent` içinde mevcut spawn ve portal yerleşimlerini koru. L3'e **3** enerji düğümü, L2'ye **3** vana, L1'e makineye yakın **2** kesici yerleştir. `NodeLayer` ve `PromptText` değerlerini instance Details'ta ata. Örnek promptlar `Enerji düğümünü etkinleştir`, `Vanayı aç`, `Kesiciyi devreye al`. Mevcut `BP_TimeMachine` instance'ını kullan. İlk turda L1 kesicilerinin önkoşullar nedeniyle kilitli olması beklenir. L1 dönüşünde iki kesici ve makineye bonus süre olmadan da erişilebilmeli.
+
+| Test | Beklenen sonuç |
+| --- | --- |
+| Aynı düğüme iki kez tıkla, yanlış katmanı dene | Aynı aktör yalnız bir kez sayılır. Yanlış katmanda sayaç ve görsel durum değişmez. |
+| L3 tamamlanmadan L2'ye, L2 tamamlanmadan L1'e çık | Portallar ve bonuslar çalışır. Vana veya kesici kabul edilmez. Makine zafer vermemeli. |
+| 3 düğüm → 3 vana → 2 kesici → makine | İlerleme katmanlar arasında korunur. Makine zafer ekranını açar, geri sayım durur. |
+| Bulmaca eksikken makineye tıkla | Kalan süre 10 saniye veya üzerindeyse 10 saniye düşer. Kalan süre 10 saniyenin altındaysa süre cezası uygulanmaz. |
+| Geçiş, süre sonu ve zaferden sonra tıklama | Yeni bulmaca ilerlemesi yazılmaz. |
+| Kısmi ilerlemeden sonra L1'de süreyi bitir | Patlamayla üç sayaç ve aktör işaretleri sıfırlanır. L3'te yeniden başlanabilir. |
+| Zamanlayıcı, portal ve HUD | Normal geçiş bonus vermez. Örneğin L3'te 80 sn kalmışken erken çıkış L2'ye 40 sn bonus ekler. Sayaç ve etkileşim promptu görünür. |
+
+Değiştirdiğin Blueprint'leri Compile et ve Editor'den kaydet. PIE sonrasında Windows paketi al. Paketlenen exe'yi editör dışında aç. Başlangıç haritasının `L_MainPersistent` olduğunu, giriş ve portalların çalıştığını, tam rotanın zafer ekranına ulaştığını kontrol et.
+
+## Mesh adayları
+
+Aşağıdakiler diskteki `.uasset` yollarından türetilen Unreal paket yollarıdır. Aday seçimi dosya adlarına dayanıyor. Boyut, görünüm, pivot ve collision'ı Content Browser önizlemesinde değerlendir. Vana ve kesici adayları MVP için temsilî parçalardır.
+
+| Rol | Asset paket yolu |
+| --- | --- |
+| Enerji düğümü | `/Game/_Game/Layers/Layer3_Deep/Art/Env_SciFi/Meshes/BasicShapes/SM_Sphere` |
+| Enerji düğümü | `/Game/_Game/Layers/Layer3_Deep/Art/Env_SciFi/Meshes/BasicShapes/SM_CirclePlane_Flat` |
+| Vana | `/Game/_Game/Layers/Layer2_Mid/Art/Factory_LP/Meshes/SM_Factory_Tank_Joint_Pipe` |
+| Vana | `/Game/_Game/Layers/Layer2_Mid/Art/Factory_LP/Meshes/SM_Factory_Small_pipe_Corner` |
+| Güç kesici | `/Game/_Game/Layers/Layer1_Real/Art/SciFi_BioLaboratory/StaticMeshes/Interior/SM_Electrical_Shelf_01` |
+| Güç kesici | `/Game/_Game/Layers/Layer1_Real/Art/SciFi_BioLaboratory/StaticMeshes/Misc/Cables/SM_Cable_Socket` |
+| Zaman makinesi | `/Game/_Game/Layers/Layer1_Real/Art/SciFi_BioLaboratory/StaticMeshes/Interior/SM_Plant_Grower_Capsule` |
+| Zaman makinesi | `/Game/_Game/Layers/Layer1_Real/Art/SciFi_BioLaboratory/StaticMeshes/Interior/SM_Water_Tank` |
