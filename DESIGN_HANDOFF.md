@@ -1,6 +1,6 @@
 # Dust in Time — MVP devir panosu
 
-**Kararlı taban `c878719` (PR #4) · Aktif dal `abdii` · Unreal Engine 5.6**
+**Kararlı main tabanı `a8a4807` (PR #5) · L2 teslim dalı `rojo` (`6d3a87f`) · Unreal Engine 5.6**
 
 48 saatlik jam'in önceliği baştan sona oynanabilen, kazanılabilen ve Windows için paketlenebilen birinci şahıs zaman döngüsü oyunu. Oyuncu, üç katmanda bir deneyin izlerini takip ederek L1'deki zaman makinesinin patlamasını önler.
 
@@ -14,13 +14,23 @@ Blueprint değişikliklerini kullanıcı Unreal Editor arayüzünden yapar. Pyth
 | PR #3 · `2a83e38` | `GI_LoopState`, `GM_TimeLoop`, FPS karakteri ve controller, sprint, raycast etkileşimi ve erken çıkış portalları. |
 | PR #4 · `c878719` | `WBP_HUD`, patlama efektleri, `BPI_LoopResettable`, `BP_TimeMachine` ve zafer ekranı. |
 
-PR #4 kapsamı merge kaydı ve mevcut paketlerle doğrulandı. PR #4 sonrası oynanış çalışmasının durumu aşağıdaki kullanıcı testine dayanır.
+| PR #5 · `a8a4807` | Minimal 3+3+2 bulmaca sistemi, katmanlar arası ilerleme, patlamada reset, gerçek kazanma koşulu ve başarısız makine etkileşiminde süre cezası. |
+
+PR #5 main tabanına entegre edildi. L2 ortam çalışması `rojo` dalında tamamlandı; main entegrasyonu için PR bekliyor. Oynanış ve regresyon testlerinin durumu kullanıcı bildirimine dayanır.
 
 ## MVP oynanış durumu — 29 Kasım 2026
 
 **Tamamlandı ve kullanıcı tarafından test edildi.** Minimal bulmaca sistemi kuruldu. `L_MainPersistent` içinde L3'e **3 enerji düğümü**, L2'ye **3 vana** ve L1'e **2 güç kesici** yerleştirildi. İlerleme katman geçişlerinde korunuyor. L1 patlaması, L3'e geçmeden önce sayaçları ve bulmaca nesnelerinin tamamlanma durumunu sıfırlıyor.
 
 `BP_TimeMachine` gerçek kazanma koşuluna bağlı. **3+3+2** tamamlandığında geçerli makine etkileşimi zaferi tetikliyor. Başarısız makine etkileşiminde kalan süre **10 saniye veya üzerindeyse 10 saniye** düşülüyor. Kalan süre **10 saniyenin altındaysa** ceza uygulanmıyor.
+
+### L2 endüstriyel ortam — tamamlandı
+
+Rojo, `Factory_LP` paketinden fabrika yapıları, tanklar, borular ve yolları yerleştirdi; lokal aydınlatma, spawn, üç vana istasyonu ve çıkış portalı düzenlendi. Mevcut `BP_PuzzleNode` instance’larının `NodeMesh`, `InteractCollision` ve tamamlanma göstergesi üzerinden görsel ve etkileşim düzenlemeleri yapıldı. Ortak bulmaca Blueprint mantığı değiştirilmedi.
+
+- `d3ca644`: L2 ortam tasarımı.
+- `6d3a87f`: İlgisiz Config, yol mesh’i ve ortak gökyüzü materyali değişikliklerinin geri alınması. Kararlı tabana göre net fark yalnızca `L_MainPersistent.umap` dosyasıdır (dokümantasyon güncellemesi öncesinde).
+- Tam döngü, üç vana, katman geçişleri ve Victory HUD kullanıcı tarafından başarıyla test edildi. İlgisiz değişiklikler geri alındıktan sonraki regresyon testi de başarılı. Platform sınırları ve bonus süresiz L1 rotası için ayrı test sonucu bildirilmedi.
 
 ### Korunacak oyun akışı
 
@@ -34,18 +44,21 @@ PR #4 kapsamı merge kaydı ve mevcut paketlerle doğrulandı. PR #4 sonrası oy
 | Outliner bölgesi | Referans koordinatı | Spawn etiketi | Mevcut katman içeriği |
 | --- | --- | --- | --- |
 | `Layer1_Real` | `(0, 0, 0)` | `Spawn_L1` | `SciFi_BioLaboratory`, `LED_Generator`, `M_Sky_L1` |
-| `Layer2_Mid` | `(0, 100000, 0)` | `Spawn_L2` | `Factory_LP` |
+| `Layer2_Mid` | `(0, 100000, 0)` | `Spawn_L2` | `Factory_LP` — ortam ve üç vana istasyonu tamamlandı |
 | `Layer3_Deep` | `(0, 200000, 0)` | `Spawn_L3` | `Env_SciFi` |
 
 Ortak görseller `SharedArt/AbsorbtionFX`, `SharedArt/AdvancedPortalsSystemVFX` ve `SharedArt/Chaotic_Skies` altında. Katmanlar `L_MainPersistent` içinde kalır. Yerleşimde gerçek PlayerStart ve portal konumları Editor'den kontrol edilir. Lokal ışık ve Post Process sınırları korunur.
 
-Abdii sahne ve görsel yerleşimini, Rojo çekirdek mekanik ve UI alanını yürütür. Bu MVP turundaki Blueprint değişiklikleri `abdii` üzerinde Editor'de elle uygulandı. Ortak harita, Config ve aynı binary asset üzerinde paralel düzenleme yapılmaz. Takımın normal entegrasyon yolu kişi dalından `main`e PR'dır.
+Rojo L2 ortamını tamamladı; sıradaki görevi L1 laboratuvar ortamıdır. L3 ortam tasarımı Abdii’ye ayrıldı. Bu MVP turundaki bulmaca Blueprint değişiklikleri `abdii` üzerinde Editor’de elle uygulandı. Ortak harita, Config ve aynı binary asset üzerinde paralel düzenleme yapılmaz. Haritayı devralacak kişi önce önceki çalışmanın PR ile main’e alınmasını ve kendi dalının güncellenmesini sağlar. L1 ve L3 farklı katmanlar olsa da aynı `.umap` dosyasında bulunur. Takımın normal entegrasyon yolu kişi dalından `main`e PR’dır.
 
 ## MVP iş sırası
 
 1. **Tamamlandı — oynanış ve bulmaca yerleşimi.** 3+3+2 akışı, patlama reseti, zafer ve süre cezası kullanıcı tarafından test edildi.
-2. **Sıradaki — minimal ortam tasarımı.** Üç katmanda mevcut bulmaca nesneleri ve portallar kolayca bulunabilsin. Sahne düzeni etkileşim raycast'ini ve L1'de 20 saniyeye sığan rotayı korusun.
-3. **Bekliyor — Windows paketleme.** Ortam düzenlemesinden sonra PIE'da rotayı yeniden dene. Windows paketi al, exe'yi editör dışında aç ve başlangıçtan zafer ekranına kadar oyna.
+2. **Tamamlandı — L2 minimal endüstriyel ortam.** Oynanış ve regresyon testi başarılı; PR ile main entegrasyonu bekliyor.
+3. **Sıradaki — L1 laboratuvar ortamı (Rojo).** İki güç kesici ve zaman makinesi kolayca bulunabilsin. Etkileşim raycast’ini ve bonus süre olmadan 20 saniyeye sığan rotayı koru.
+4. **Bekliyor — L3 ortam tasarımı (Abdii).** Üç enerji düğümü ve portal erişilebilir olsun. Ortak harita düzenlemesini sırayla yap.
+5. **Bekliyor — Windows paketleme.** Ortam düzenlemesinden sonra PIE’da rotayı yeniden dene. Windows paketi al, exe’yi editör dışında aç ve başlangıçtan zafer ekranına kadar oyna.
+6. **Bekliyor — ses entegrasyonu.** Ses ihtiyaç listesi hazırlandı; indirme ve Blueprint bağlantıları henüz yapılmadı. Katman ambiyansları, bulmaca, makine, portal, süre uyarısı ve zafer sesleri önceliklidir. Ses toplama paralel yürütülebilir; entegrasyon ilk çalışan Windows paketini geciktirmemelidir.
 
 Dejavu, DataTable, Sequencer, özel seslendirme ve ana menü bu aşamanın dışında. Ortam sanatı ve deneyim iyileştirmeleri, çalışan paket alındıktan sonra değerlendirilecek.
 
